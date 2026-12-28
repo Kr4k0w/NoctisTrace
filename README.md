@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/hexvigil.png" alt="HexVigil icon — a tactical cybernetic owl" width="144">
+  <img src="assets/noctistrace.png" alt="NoctisTrace icon — a tactical cybernetic owl" width="144">
 </p>
 
-<h1 align="center">HexVigil</h1>
+<h1 align="center">NoctisTrace</h1>
 
 <p align="center"><strong>Trace the evidence. Hunt the threat.</strong></p>
 
@@ -20,16 +20,16 @@
 
 ## Overview
 
-**HexVigil** is a Linux-native tool for inspecting Windows Portable Executable (PE) files without running them. It brings file fingerprints, PE/CLR metadata, import analysis, suspicious static references, useful indicators, and local YARA matching into one desktop application and command-line workflow.
+**NoctisTrace** is a Linux-native tool for inspecting Windows Portable Executable (PE) files without running them. It brings file fingerprints, PE/CLR metadata, import analysis, suspicious static references, useful indicators, and local YARA matching into one desktop application and command-line workflow.
 
-It is designed for SOC analysts, malware analysts, threat hunters, incident responders, and cybersecurity students who prefer working on Linux. The core analysis runs locally, without a cloud service or an internet connection. HexVigil is an independent project. It is not an official port of or affiliated with PEStudio.
+It is designed for SOC analysts, malware analysts, threat hunters, incident responders, and cybersecurity students who prefer working on Linux. The core analysis runs locally, without a cloud service or an internet connection. NoctisTrace is an independent project. It is not an official port of or affiliated with PEStudio.
 
-> **Analysis scope:** Findings are static observations and heuristics, not a verdict that a file is malicious. HexVigil does not execute, unpack, decrypt, or emulate samples.
+> **Analysis scope:** Findings are static observations and heuristics, not a verdict that a file is malicious. NoctisTrace does not execute, unpack, decrypt, or emulate samples.
 
 ## Desktop experience
 
 <p align="center">
-  <img src="assets/dashboard.png" alt="HexVigil dark-mode dashboard analyzing a synthetic three-section PE fixture" width="100%">
+  <img src="assets/dashboard.png" alt="NoctisTrace dark-mode dashboard analyzing a synthetic three-section PE fixture" width="100%">
 </p>
 
 The interface features a tactical cyberpunk investigation workspace with graphite and midnight surfaces, cyan and cobalt accent cards, categorized navigation, a proportional file-offset entropy graph and section map, selectable and copyable fingerprints, severity-colored evidence tables, a count-based indicator severity distribution (not a risk score), and a color-coded hexadecimal viewer. The layout includes scrollable panels for smaller screens and an optional [light theme](assets/dashboard-light.png). See the [indicators view](assets/indicators.png) for the detailed triage table.
@@ -54,9 +54,9 @@ Screenshots are actual application captures using an automatically generated syn
 | Reports | JSON, standalone HTML, text summary and filtered CSV export from the GUI |
 | Validation | Independent pefile table-count checks, malformed-layout findings and bounded parsing |
 
-### What HexVigil can help you investigate
+### What NoctisTrace can help you investigate
 
-HexVigil highlights combinations of static references that may warrant further analysis of loaders, infostealers, ransomware, remote-access tooling, and persistence. These are investigation leads, **not family signatures or evidence that an API was executed**. Legitimate software can exhibit the same characteristics.
+NoctisTrace highlights combinations of static references that may warrant further analysis of loaders, infostealers, ransomware, remote-access tooling, and persistence. These are investigation leads, **not family signatures or evidence that an API was executed**. Legitimate software can exhibit the same characteristics.
 
 ## Installation
 
@@ -97,27 +97,27 @@ chmod +x install.sh
 
 Run the installer as your regular user, **without sudo**.
 
-The launcher is installed in `~/.local/bin/hexvigil`, with an application-menu entry and icon. If `~/.local/bin` is not on your PATH, launch with its absolute path or add it to your shell's PATH.
+The launcher is installed in `~/.local/bin/noctistrace`, with an application-menu entry and icon. If `~/.local/bin` is not on your PATH, launch with its absolute path or add it to your shell's PATH.
 
 ```bash
-hexvigil --version
-hexvigil
+noctistrace --version
+noctistrace
 ```
 
 To use the tool directly without installing it:
 
 ```bash
-python3 hexvigil.py --cli sample.exe
+python3 noctistrace.py --cli sample.exe
 ```
 
-HexVigil stores application files and optional local YARA dependencies in `$XDG_DATA_HOME/hexvigil` (or `~/.local/share/hexvigil` if XDG_DATA_HOME is unset). No system-wide Python packages are installed by the core installer. Keep custom rules in separately named files.
+NoctisTrace stores application files and optional local YARA dependencies in `$XDG_DATA_HOME/noctistrace` (or `~/.local/share/noctistrace` if XDG_DATA_HOME is unset). No system-wide Python packages are installed by the core installer. Keep custom rules in separately named files.
 
 ## Quick start
 
 ### Graphical interface
 
 ```bash
-hexvigil sample.exe
+noctistrace sample.exe
 ```
 
 1. Select **Analyze sample** to inspect an authorized sample.
@@ -132,37 +132,37 @@ The interface includes dark and light themes, categorized expandable navigation,
 
 ```bash
 # Full static analysis summary
-hexvigil --cli sample.exe
+noctistrace --cli sample.exe
 
 # Save machine-readable findings
-hexvigil sample.exe --json analysis.json
+noctistrace sample.exe --json analysis.json
 
 # Save an offline HTML report
-hexvigil sample.exe --report analysis.html
+noctistrace sample.exe --report analysis.html
 
 # Extract longer strings
-hexvigil --cli sample.exe --strings-min 8
+noctistrace --cli sample.exe --strings-min 8
 
 # JSON to standard output
-hexvigil sample.exe --json - > analysis.json
+noctistrace sample.exe --json - > analysis.json
 ```
 
 ### File fingerprints and IMPHASH
 
 ```bash
 # Strict, conventional native IMPHASH
-hexvigil sample.exe --native-imphash
+noctistrace sample.exe --native-imphash
 
 # Native IMPHASH, or labeled experimental CLR compatibility candidate
-hexvigil sample.exe --imphash
+noctistrace sample.exe --imphash
 
 # Independent CLR P/Invoke fingerprint
-hexvigil managed.exe --pinvoke-hash
+noctistrace managed.exe --pinvoke-hash
 ```
 
 The conventional native IMPHASH is calculated using `pefile` from normalized normal imports in table order. Delay imports are excluded. A managed .NET assembly may have no native import table; in that case a native IMPHASH is unavailable.
 
-HexVigil distinguishes three values:
+NoctisTrace distinguishes three values:
 
 | Value | Definition |
 | :--- | :--- |
@@ -175,7 +175,7 @@ The candidate is offered only when native import, IAT and delay-import directori
 ### Compare two samples
 
 ```bash
-hexvigil sample-a.exe --compare sample-b.dll \
+noctistrace sample-a.exe --compare sample-b.dll \
   --json comparison.json --report comparison.html
 ```
 
@@ -183,7 +183,7 @@ Similarity is calculated using the Jaccard index (intersection divided by union)
 
 ### Local YARA scanning (optional)
 
-Install HexVigil first, then run from the source directory:
+Install NoctisTrace first, then run from the source directory:
 
 ```bash
 ./enable-yara.sh
@@ -193,10 +193,10 @@ This installs `yara-python 4.5.4` in an application-specific virtual environment
 
 ```bash
 # Scan with the bundled generic triage rules
-hexvigil --cli sample.exe --yara "${XDG_DATA_HOME:-$HOME/.local/share}/hexvigil/rules/triage.yar"
+noctistrace --cli sample.exe --yara "${XDG_DATA_HOME:-$HOME/.local/share}/noctistrace/rules/triage.yar"
 
 # Scan with a trusted custom source file
-hexvigil --cli sample.exe --yara custom-rules.yar
+noctistrace --cli sample.exe --yara custom-rules.yar
 ```
 
 The bundled rules detect generic static reference combinations, not known malware families. Source rules are limited to 1 MiB, includes are disabled, and matching has a ten-second timeout. A scan error is reported as unavailable, not as a clean result. No rule subscription or cloud upload is required.
@@ -226,9 +226,9 @@ The bundled rules detect generic static reference combinations, not known malwar
 ## Project structure
 
 ```text
-HexVigil/
+NoctisTrace/
 ├── assets/                 # Application PNG icon and real GUI screenshots
-├── hexvigil.py             # Desktop interface and command-line entry point
+├── noctistrace.py             # Desktop interface and command-line entry point
 ├── pe_engine.py            # PE parser, hashes and static analysis
 ├── dotnet_engine.py        # CLR metadata and P/Invoke analysis
 ├── triage_engine.py        # Static triage, YARA and sample comparison
@@ -246,7 +246,7 @@ HexVigil/
 └── TEST_RESULTS.md         # Release validation and limitations
 ```
 
-JSON exports use the schema identifiers `hexvigil.analysis.v1` and `hexvigil.compare.v1`. Bundled rule names use the `HexVigil_` prefix.
+JSON exports use the schema identifiers `noctistrace.analysis.v1` and `noctistrace.compare.v1`. Bundled rule names use the `NoctisTrace_` prefix.
 
 ## Testing
 
@@ -285,7 +285,7 @@ Run from the extracted source directory:
 ./uninstall.sh
 ```
 
-This removes HexVigil's installed user-level launcher, desktop entry, packaged application files, and its own optional YARA environment. Exported analysis reports and additional rule files are preserved.
+This removes NoctisTrace's installed user-level launcher, desktop entry, packaged application files, and its own optional YARA environment. Exported analysis reports and additional rule files are preserved.
 
 ## Licensing and acknowledgments
 
@@ -293,8 +293,8 @@ The project's own code and bundled original assets are distributed under the [MI
 
 - [pefile](https://github.com/erocarrera/pefile) — Ero Carrera and contributors; MIT. See [PEFILE_LICENSE.txt](PEFILE_LICENSE.txt).
 - [dnfile](https://github.com/malwarefrank/dnfile) — MalwareFrank and contributors; MIT. See [DNFILE_LICENSE.txt](DNFILE_LICENSE.txt).
-- [yara-python](https://github.com/VirusTotal/yara-python) — optional, installed separately; not bundled with HexVigil.
+- [yara-python](https://github.com/VirusTotal/yara-python) — optional, installed separately; not bundled with NoctisTrace.
 
-HexVigil has its own independent identity. It does not distribute PEStudio binaries, assets, or proprietary signature data.
+NoctisTrace has its own independent identity. It does not distribute PEStudio binaries, assets, or proprietary signature data.
 
-<p align="center"><strong>HexVigil — Trace the evidence. Hunt the threat.</strong></p>
+<p align="center"><strong>NoctisTrace — Trace the evidence. Hunt the threat.</strong></p>

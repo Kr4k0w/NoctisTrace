@@ -1,4 +1,4 @@
-# Contributing to HexVigil
+# Contributing to NoctisTrace
 
 Contributions to static-analysis accuracy, Linux compatibility, evidence presentation, documentation, and regression tests are welcome.
 

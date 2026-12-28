@@ -1,6 +1,14 @@
-# HexVigil 1.0.0 — Release validation
+# NoctisTrace 1.0.0 — Release validation
 
-## Local test results
+## Rebrand validation (NoctisTrace 1.0.0)
+
+- Re-run after renaming: 63 tests discovered; 59 passed headless, 3 optional YARA tests skipped because yara-python was unavailable, and one GUI test passed separately using real Tk/X11. Total: 60 passed, 3 skipped.
+- GUI screenshots were regenerated at the new brand, including compact layout and light mode.
+- Native and managed synthetic PE analyses were compared before and after the rename. All analysis fields and fingerprints matched exactly except the intentionally renamed public JSON schema.
+- Fresh non-root installation and CLI analysis, reinstall and uninstall passed with spaces in HOME and XDG_DATA_HOME. A prior installation remained intact; separately named local rules were preserved.
+- Python and shell checks, archive integrity and original third-party license notices were reviewed. YARA rule names were updated; YARA runtime was not available for a new scan in this environment. The original 1.0.0 validation below is historical, not a new validation of the renamed release.
+
+## Original 1.0.0 validation (before rebrand)
 
 - All 63 regression tests passed across two local runs: 62 headless tests, including all three optional YARA tests with yara-python 4.5.4, and one separate Linux/X11 graphical smoke test.
 - Coverage includes native and managed PE parsing, malformed input, table bounds, hashes, PE and CLR fingerprints, sections, entropy, static capabilities, IOC extraction, sample comparison, reports, and local YARA matching. The bundled triage rules were compiled and matched against synthetic bytes.

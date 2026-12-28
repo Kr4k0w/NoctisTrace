@@ -6,7 +6,7 @@ from test_engine import fixture
 from pe_engine import analyze
 from triage_engine import capabilities, compare_analyses, scan_local_yara, entropy_profile
 from dotnet_engine import decode_user_strings
-from hexvigil import write_comparison_report
+from noctistrace import write_comparison_report
 
 class TriageTests(unittest.TestCase):
     def setUp(self):
@@ -95,7 +95,7 @@ class TriageTests(unittest.TestCase):
     def test_comparison(self):
         a=self.check();b=self.check(name="copy.exe")
         x=compare_analyses(a,b)
-        self.assertEqual(x["schema"],"hexvigil.compare.v1")
+        self.assertEqual(x["schema"],"noctistrace.compare.v1")
         self.assertTrue(x["identical_sha256"]);self.assertTrue(x["native_imphash_match"])
         self.assertEqual(x["metrics"][0]["jaccard_percent"],100.0)
         self.assertIsNone(next(row for row in x["metrics"] if row["metric"]=="P/Invoke")["jaccard_percent"])
@@ -118,7 +118,7 @@ class TriageTests(unittest.TestCase):
         rules=Path(__file__).resolve().parents[1]/"rules"/"triage.yar"
         data=fixture()+b"VirtualAllocEx\0WriteProcessMemory\0CreateRemoteThread\0"
         r=self.check(data=data,rules=rules)
-        self.assertIn("HexVigil_Process_Memory_References",{x["rule"] for x in r["yara_matches"]})
+        self.assertIn("NoctisTrace_Process_Memory_References",{x["rule"] for x in r["yara_matches"]})
     @unittest.skipUnless(importlib.util.find_spec("yara"),"Optional YARA module not installed")
     def test_yara_includes_disabled(self):
         p=self.root/"local.yar"

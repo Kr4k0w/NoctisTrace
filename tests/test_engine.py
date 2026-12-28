@@ -1,7 +1,7 @@
 import unittest, tempfile, struct, hashlib, json
 from pathlib import Path
 from pe_engine import analyze,PE,PEError,entropy,strings,embedded_pe,version_details,calculate_imphash,imphash_file
-from hexvigil import write_report,summary
+from noctistrace import write_report,summary
 
 def fixture(is64=True):
     d=bytearray(0x1400)
@@ -82,7 +82,7 @@ class EngineTest(unittest.TestCase):
     def test_embedded(self):
         out=embedded_pe(fixture()+fixture());self.assertEqual(len(out),1)
     def test_json(self):
-        r=self.run_fixture();self.assertEqual(json.loads(json.dumps(r))['schema'],'hexvigil.analysis.v1')
+        r=self.run_fixture();self.assertEqual(json.loads(json.dumps(r))['schema'],'noctistrace.analysis.v1')
     def test_imphash_ordinal_fallback_64(self):
         r=self.run_fixture()
         expected=hashlib.md5(b'kernel32.virtualallocex,kernel32.ord7').hexdigest()

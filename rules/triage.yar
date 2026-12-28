@@ -1,5 +1,5 @@
 /* Independently authored static triage hints. Not malware-family signatures. */
-rule HexVigil_Process_Memory_References
+rule NoctisTrace_Process_Memory_References
 {
     meta:
         description = "Combined process and memory API names; triage only"
@@ -10,7 +10,7 @@ rule HexVigil_Process_Memory_References
     condition:
         uint16(0) == 0x5a4d and all of them
 }
-rule HexVigil_Packer_Markers
+rule NoctisTrace_Packer_Markers
 {
     meta:
         description = "UPX-like section and marker strings; not proof of packing"
@@ -21,7 +21,7 @@ rule HexVigil_Packer_Markers
     condition:
         uint16(0) == 0x5a4d and 2 of them
 }
-rule HexVigil_Browser_Credential_References
+rule NoctisTrace_Browser_Credential_References
 {
     meta:
         description = "DPAPI and browser credential-store names; triage only"
@@ -33,7 +33,7 @@ rule HexVigil_Browser_Credential_References
     condition:
         uint16(0) == 0x5a4d and $api and any of ($store*)
 }
-rule HexVigil_Anti_Debug_References
+rule NoctisTrace_Anti_Debug_References
 {
     meta:
         description = "Multiple debugger-related API names; legitimate uses exist"

@@ -1,6 +1,6 @@
 # Security policy
 
-HexVigil inspects untrusted executable data. Run analysis in an isolated environment using authorized samples. The tool does not execute or emulate PE files.
+NoctisTrace inspects untrusted executable data. Run analysis in an isolated environment using authorized samples. The tool does not execute or emulate PE files.
 
 ## Reporting a vulnerability
 
@@ -10,6 +10,6 @@ Do not attach live malware, private files, credentials, or confidential telemetr
 
 ## Scope
 
-Report issues in HexVigil's parsing, handling of inputs, UI, export, installation, or dependency integration. Bundled libraries retain their separate upstream reporting processes.
+Report issues in NoctisTrace's parsing, handling of inputs, UI, export, installation, or dependency integration. Bundled libraries retain their separate upstream reporting processes.
 
 No response-time or remediation guarantee is stated.

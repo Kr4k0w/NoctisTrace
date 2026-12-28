@@ -4,7 +4,7 @@ from pathlib import Path
 from test_engine import fixture
 from pe_engine import PE,analyze,pinvoke_hash_file,compatible_imphash_file,pestudio_clr_candidate,imphash_file
 from dotnet_engine import inspect_dotnet,pinvoke_hash
-from hexvigil import write_report,summary
+from noctistrace import write_report,summary
 
 def clr_fixture(empty=False):
     d=bytearray(fixture())

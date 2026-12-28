@@ -306,7 +306,7 @@ def enrich_triage(pe,r):
 def scan_local_yara(path,data,timeout=10):
     """Optional offline user-selected rules; no network, includes or sample execution."""
     try:import yara
-    except ImportError as e:raise RuntimeError("Optional YARA module unavailable. Install yara-python in the Python environment running HexVigil.") from e
+    except ImportError as e:raise RuntimeError("Optional YARA module unavailable. Install yara-python in the Python environment running NoctisTrace.") from e
     path=Path(path)
     if not path.is_file() or path.stat().st_size>MAX_RULE_BYTES:raise ValueError("YARA source rule must be a regular file <= 1 MiB")
     with path.open("rb") as f:rule_data=f.read(MAX_RULE_BYTES+1)
@@ -342,4 +342,4 @@ def compare_analyses(a,b):
         comparable=kind!="YARA rules" or (a["yara_status"].startswith("Completed:") and b["yara_status"].startswith("Completed:"))
         metrics.append(dict(metric=kind,left=len(x),right=len(y),common=len(common),jaccard_percent=round(100*len(common)/len(union),2) if union and comparable else None,only_left=len(x-y),only_right=len(y-x),examples_common=sorted(common)[:12],examples_left=sorted(x-y)[:12],examples_right=sorted(y-x)[:12]))
     af,bf=a["file"],b["file"]
-    return dict(schema="hexvigil.compare.v1",left=dict(name=af["name"],sha256=af["sha256"],imphash=af["imphash"],pinvoke_hash=af["pinvoke_hash"],architecture=a["header"]["machine"]),right=dict(name=bf["name"],sha256=bf["sha256"],imphash=bf["imphash"],pinvoke_hash=bf["pinvoke_hash"],architecture=b["header"]["machine"]),identical_sha256=af["sha256"]==bf["sha256"],native_imphash_match=bool(af["imphash"] and af["imphash"]==bf["imphash"]),pinvoke_hash_match=bool(af["pinvoke_hash"] and af["pinvoke_hash"]==bf["pinvoke_hash"]),metrics=metrics,note="Set similarities over extracted static evidence; not proof of common malware family. Empty sets have no similarity value.")
+    return dict(schema="noctistrace.compare.v1",left=dict(name=af["name"],sha256=af["sha256"],imphash=af["imphash"],pinvoke_hash=af["pinvoke_hash"],architecture=a["header"]["machine"]),right=dict(name=bf["name"],sha256=bf["sha256"],imphash=bf["imphash"],pinvoke_hash=bf["pinvoke_hash"],architecture=b["header"]["machine"]),identical_sha256=af["sha256"]==bf["sha256"],native_imphash_match=bool(af["imphash"] and af["imphash"]==bf["imphash"]),pinvoke_hash_match=bool(af["pinvoke_hash"] and af["pinvoke_hash"]==bf["pinvoke_hash"]),metrics=metrics,note="Set similarities over extracted static evidence; not proof of common malware family. Empty sets have no similarity value.")

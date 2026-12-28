@@ -1,4 +1,4 @@
-"""HexVigil: bounded, offline, read-only PE/COFF inspection."""
+"""NoctisTrace: bounded, offline, read-only PE/COFF inspection."""
 from __future__ import annotations
 import datetime as dt
 import hashlib, math, re, struct, os
@@ -398,7 +398,7 @@ def analyze(path,minimum=5,yara_rules=None):
     if not 4<=minimum<=32:raise PEError("Minimum string length must be between 4 and 32.")
     data=read_sample(path)
     pe=PE(data);header=pe.parse()
-    result=dict(schema="hexvigil.analysis.v1",file=dict(name=path.name,path=str(path.resolve()),size=len(data),md5=hashlib.md5(data).hexdigest(),sha1=hashlib.sha1(data).hexdigest(),sha256=hashlib.sha256(data).hexdigest(),entropy=entropy(data)),header=header,sections=pe.sections,directories=[dict(name=DIRS[i],address=hx(r),size=n,present=bool(r and n)) for i,(r,n) in enumerate(pe.dirs)])
+    result=dict(schema="noctistrace.analysis.v1",file=dict(name=path.name,path=str(path.resolve()),size=len(data),md5=hashlib.md5(data).hexdigest(),sha1=hashlib.sha1(data).hexdigest(),sha256=hashlib.sha256(data).hexdigest(),entropy=entropy(data)),header=header,sections=pe.sections,directories=[dict(name=DIRS[i],address=hx(r),size=n,present=bool(r and n)) for i,(r,n) in enumerate(pe.dirs)])
     def safe(label,fn):
         try:return fn()
         except (PEError,struct.error,OverflowError) as e:pe.warnings.append(f"{label}: {e}");return []
