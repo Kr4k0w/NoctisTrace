@@ -29,10 +29,10 @@ It is designed for SOC analysts, malware analysts, threat hunters, incident resp
 ## Desktop experience
 
 <p align="center">
-  <img src="assets/dashboard.png" alt="NoctisTrace dark-mode dashboard analyzing a synthetic three-section PE fixture" width="100%">
+  <img src="assets/noctistrace-dashboard.png" alt="NoctisTrace dark-mode dashboard analyzing a synthetic three-section PE fixture" width="100%">
 </p>
 
-The interface features a tactical cyberpunk investigation workspace with graphite and midnight surfaces, cyan and cobalt accent cards, categorized navigation, a proportional file-offset entropy graph and section map, selectable and copyable fingerprints, severity-colored evidence tables, a count-based indicator severity distribution (not a risk score), and a color-coded hexadecimal viewer. The layout includes scrollable panels for smaller screens and an optional [light theme](assets/dashboard-light.png). See the [indicators view](assets/indicators.png) for the detailed triage table.
+The interface features a tactical cyberpunk investigation workspace with graphite and midnight surfaces, cyan and cobalt accent cards, categorized navigation, a proportional file-offset entropy graph and section map, selectable and copyable fingerprints, severity-colored evidence tables, a count-based indicator severity distribution (not a risk score), and a color-coded hexadecimal viewer. The layout includes scrollable panels for smaller screens and an optional [light theme](assets/noctistrace-dashboard-light.png). See the [indicators view](assets/noctistrace-indicators.png) for the detailed triage table.
 
 Screenshots are actual application captures using an automatically generated synthetic test fixture, not a live malware sample or a design mockup.
 
