@@ -1,35 +1,41 @@
-# NoctisTrace v1.0.0 — Initial Public Release
+# NoctisTrace v1.2.0 — Advanced PE Analysis
 
-**Trace the evidence. Hunt the threat.**
+NoctisTrace expands its Linux-native offline static-analysis workflow with
+advanced PE structure inspection and practical threat-hunting tools.
 
-NoctisTrace is an open-source, Linux-native static PE analysis and malware triage toolkit for threat hunters, Blue Team professionals, SOC analysts, malware analysts, and DFIR responders.
+## Highlights
 
-## Features
+- Rich Header decoding and explicit decoded-profile MD5 with raw product/build records.
+- SHA-256 Authentihash for conventional, supported PE layouts; declared and independently computed PE checksum.
+- Load Configuration, mitigation declarations, base relocation records and compiler/linker clues.
+- Read-only x86/x64 disassembly using optional Capstone or GNU objdump, RVA/VA/raw-offset conversion, hex/ASCII search and evidence navigation.
+- Header, section and bounded absolute-offset byte comparisons, with additional fingerprint correlation.
+- Evidence-backed ATT&CK candidate mappings, candidate IOC JSON export and bounded batch directory analysis.
+- Existing local optional dependencies and primary IMPHASH/CLR algorithms retained.
+- PEStudio-compatible CLR Hash (validated scope): four synthetic and one real-world PEStudio 9.61 reference matches; 12 synthetic external observations remain pending. See docs/clr-validation.md.
 
-- Static PE32 and PE32+ analysis with GUI and CLI.
-- MD5, SHA-1, SHA-256, native IMPHASH, and EXPHASH.
-- CLR metadata inspection, separate P/Invoke fingerprint, and explicitly experimental PEStudio-style CLR fingerprint candidate.
-- Suspicious API references, static capability candidates, entropy, packing indicators, extracted strings, and candidate IOCs.
-- Optional local YARA scanning, sample comparison and JSON, HTML, text and CSV reporting.
-- Tactical cyberpunk design, dark/light themes, and offline core analysis.
-
-## Install on Linux
-
-Extract the release archive, then run:
+## Upgrade
 
 ```bash
-chmod +x install.sh
 ./install.sh
 noctistrace --version
-noctistrace
+./enable-disasm.sh
+./enable-disasm.sh --check
+./validate-imphash.sh --require-yara --require-lief
 ```
 
-For CLI analysis: `noctistrace --cli sample.exe`.
+Capstone installation is optional; existing working analysis bindings are
+preserved. GNU objdump can provide the static x86/x64 preview instead.
+See docs/advanced-analysis.md and TEST_RESULTS.md for details and limitations.
 
-## Scope
+## Validation status
 
-Static findings require analyst validation; they do not prove runtime behavior or maliciousness. The experimental CLR fingerprint is not universally validated against PEStudio. Do not upload malware or confidential artifacts to public issues.
+The v1.2.0 local test suite passed 150 of 157 discovered tests, with seven
+skipped because optional YARA/LIEF bindings and a graphical display were absent.
+The 11-case native IMPHASH corpus passed its expected outcomes with optional
+engines unavailable. The earlier v1.1.0 three-engine validation is not a
+substitute for re-running that validation on v1.2.0. Review GUI and real-world
+Authentihash/Rich Header reference results before publishing a stable release.
 
-Open source under the **MIT License**. Stars, forks, constructive feedback and contributions are welcome.
-
-**Built for defenders. Designed for hunters.**
+Static findings are investigatory evidence, not proof of execution or a
+maliciousness verdict. NoctisTrace is an independent MIT-licensed project.

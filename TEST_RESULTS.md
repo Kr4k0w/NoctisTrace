@@ -1,25 +1,75 @@
-# NoctisTrace 1.0.0 — Release validation
+# v1.2.0 local test results
 
-## Rebrand validation (NoctisTrace 1.0.0)
+Environment: Linux, Python 3.12.16, bundled pefile 2024.8.26, GNU objdump 2.44.
+Tests use only synthetic fixtures. No sample is executed.
 
-- Re-run after renaming: 63 tests discovered; 59 passed headless, 3 optional YARA tests skipped because yara-python was unavailable, and one GUI test passed separately using real Tk/X11. Total: 60 passed, 3 skipped.
-- GUI screenshots were regenerated at the new brand, including compact layout and light mode.
-- Native and managed synthetic PE analyses were compared before and after the rename. All analysis fields and fingerprints matched exactly except the intentionally renamed public JSON schema.
-- Fresh non-root installation and CLI analysis, reinstall and uninstall passed with spaces in HOME and XDG_DATA_HOME. A prior installation remained intact; separately named local rules were preserved.
-- Python and shell checks, archive integrity and original third-party license notices were reviewed. YARA rule names were updated; YARA runtime was not available for a new scan in this environment. The original 1.0.0 validation below is historical, not a new validation of the renamed release.
+## Automated tests
 
-## Original 1.0.0 validation (before rebrand)
+```
+python3 -m unittest discover -s tests -v
+Ran 157 tests
+OK (skipped=7)
+```
 
-- All 63 regression tests passed across two local runs: 62 headless tests, including all three optional YARA tests with yara-python 4.5.4, and one separate Linux/X11 graphical smoke test.
-- Coverage includes native and managed PE parsing, malformed input, table bounds, hashes, PE and CLR fingerprints, sections, entropy, static capabilities, IOC extraction, sample comparison, reports, and local YARA matching. The bundled triage rules were compiled and matched against synthetic bytes.
-- The GUI smoke test covered all 34 navigation views, both palettes, loaded icon, import filtering, clipboard, comparison, and window sizing at 1440×900 and 1024×650. README screenshots are real application captures of synthetic PE fixtures.
-- Fresh non-root installation, CLI analysis, HTML/JSON reports, optional YARA virtual-environment installation, local YARA scan, reinstall, and uninstall passed with spaces in HOME and XDG_DATA_HOME. Additional custom rules and unrelated application data were preserved; the installer rejected an unrelated existing data directory.
-- The static analysis contents and fingerprints were compared with an authorized read-only CLR reference sample and remained unchanged, except for the public JSON schema identifier. The empirical PEStudio-style candidate was validated against one reference observation only. This is not proof of universal compatibility.
-- Python compilation, shell syntax checks, YAML configuration parsing, and final archive integrity checks passed.
+150 tests passed; seven skipped (optional YARA/LIEF and graphical display).
+31 new advanced-analysis tests were added, including one optional LIEF
+Authentihash comparison test. Prior test coverage was retained.
 
-## Scope and limitations
+New verified cases include:
 
-- Testing used a Linux environment with Python 3.12 for core/YARA tests and system Python 3.13 with Tk 8.6 for GUI testing. No claim is made that every Linux distribution, desktop environment or Python version has been tested.
-- The repository contains synthetic regression fixtures only. No live PE sample was executed or distributed.
-- Static findings are evidence and investigative leads, not confirmed runtime behavior or a maliciousness verdict.
-- The GitHub Actions workflow is included for future automated tests; it has not yet run on GitHub. Test the release on the target Fedora workstation before relying on it in production.
+- PE32/PE32+ independent checksum versus bundled pefile, including odd-length tails.
+- Rich decoding, exact decoded hash input, false markers, ambiguous candidates.
+- Authentihash exact ranges on synthetic contiguous files, checksum/certificate
+  invariance, non-certificate trailing data and rejection of unsupported layouts.
+- RVA/VA/file offset round trips, overlapping mappings, virtual-only locations
+  and unmapped file bytes.
+- PE32/PE32+ LoadConfig sizes and selected fields, partial configuration,
+  relocation block boundaries and x86 HIGHADJ pair handling.
+- Actual GNU objdump nop/ret decoding, zero entry point, non-executable region,
+  per-request byte limits.
+- Exact hex/ASCII search, modified-input guard, binary diff and unchanged IMPHASH.
+- Bounded batch scan, skipped symlinks/non-PE files, malformed candidates,
+  cancellation/limits, CLI JSON reports and output protection.
+- HTML report output and escaping; inputs unchanged.
+
+## IMPHASH corpus
+
+```
+python3 tests/validate_imphash_corpus.py
+11/11 expectations met.
+Required engines: none (optional).
+```
+
+Primary pefile results and diagnostic expectations preserved; YARA and LIEF
+were not installed in the present environment and therefore unavailable.
+Do not interpret 11/11 as a three-engine match. Run on the existing Fedora lab:
+
+```bash
+./validate-imphash.sh --require-yara --require-lief
+./enable-disasm.sh --check
+```
+
+## Known validation limits
+
+- The new GUI views are implemented and included in the GUI smoke-test traversal.
+  The current environment cannot create an X11 display (socket creation denied),
+  so the visual smoke-test was skipped; README screenshots explicitly depict
+  v1.1.0, not the new GUI.
+- Capstone, real YARA/LIEF cross-validation, and real-world Authentihash cross-checks
+  were not executed here. GNU objdump decoding and the pefile reference tests
+  did run. CI is configured to exercise optional engines and the GUI.
+- Decoded-profile Rich MD5 compatibility with PE-bear is not claimed.
+- Authentihash supports conventional contiguous layouts only; malformed or
+  ambiguous layouts return N/A instead of a guessed digest.
+- This is not a comprehensive parser-security audit or a malware classification
+  benchmark. Use an isolated lab for untrusted files.
+
+## CLR compatibility label and evidence update
+
+The existing 157-test suite was rerun after the label update: 150 passed,
+7 skipped, 0 failures. All 16 local CLR corpus expectations passed, and
+the comparison against the existing PEStudio 9.61 manual observation CSV
+returned 4/4 matching eligible digests, zero mismatches and 12 pending cases.
+The original 11 native IMPHASH corpus expectations also passed; optional
+YARA/LIEF engines and GUI display remained unavailable in this environment.
+See [CLR reference validation](docs/clr-validation.md).

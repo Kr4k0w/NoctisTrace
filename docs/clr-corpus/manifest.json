@@ -1,0 +1,378 @@
+{
+  "schema": "noctistrace.clr-corpus.v1",
+  "fixtures": [
+    {
+      "case": "01_first_then_second",
+      "file": "01_first_then_second.dll",
+      "sha256": "c63e316d6b5d3f654c75b6d05edec3d4ce6d1dd221b67dc716a8900eece9daeb",
+      "purpose": "First/whole/last hypotheses",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "f572064790d7d21d5381b77c06320380"
+    },
+    {
+      "case": "02_reverse_order",
+      "file": "02_reverse_order.dll",
+      "sha256": "6d4231a6c8d28eedb2594433e4a4ec5ce55b13a5497c69d5b8d4b6c516a57916",
+      "purpose": "Reverse metadata order",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "6cb7c652105d9b2b2ff7b5309e0e37cf",
+      "expected_pinvoke": "0b4f2680c13eb97f491bbbbed00f3b94"
+    },
+    {
+      "case": "03_same_first_new_tail",
+      "file": "03_same_first_new_tail.dll",
+      "sha256": "606d1c2b97f967d6be514f9572eadec21979f8f852d121246d199da1e17d3844",
+      "purpose": "Same first item with a different following item",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentThreadId",
+          "managed_member": "GetCurrentThreadId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "ccb44772a1c9773836bcc0ab09098e61"
+    },
+    {
+      "case": "04_only_first",
+      "file": "04_only_first.dll",
+      "sha256": "085e2166bedc85a752f1e8526d7a00009d680c65896cab3cb5d627e6d9a56d96",
+      "purpose": "Single declaration; cannot distinguish first from all",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "27abfd9cfda7519d5efb3f08a2a4f3ce"
+    },
+    {
+      "case": "05_three_declarations",
+      "file": "05_three_declarations.dll",
+      "sha256": "d57f4ccfd227b0933a7f9fff7c483d76afd348782e44d4f1f38c61f52cf12ef6",
+      "purpose": "Longer import sequence",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentThreadId",
+          "managed_member": "GetCurrentThreadId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "a3578fa1b94ec4348c93a2de67e622a1"
+    },
+    {
+      "case": "06_case_variant",
+      "file": "06_case_variant.dll",
+      "sha256": "35acfe245530b771bfea7f703b1b3ff9f4f3cad2f0f0abb0d587bfd5570a280e",
+      "purpose": "Literal case normalization; metadata-only case probe",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "kernel32.DLL",
+          "function": "GETTICKCOUNT",
+          "managed_member": "GETTICKCOUNT"
+        },
+        {
+          "dll": "kernel32.DLL",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "f572064790d7d21d5381b77c06320380"
+    },
+    {
+      "case": "07_no_extension",
+      "file": "07_no_extension.dll",
+      "sha256": "ba1d0643039e394901231f13685d762dc8f207368756c92c423e15954a97b996",
+      "purpose": "DLL suffix normalization",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "kernel32",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "kernel32",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "f572064790d7d21d5381b77c06320380"
+    },
+    {
+      "case": "08_managed_alias",
+      "file": "08_managed_alias.dll",
+      "sha256": "e4ab4cb18b7eae9e9d493134c49cc9a03c59d487d578c5003470ec466579cc03",
+      "purpose": "ImportName versus managed MethodDef name",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "ManagedTick"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "f572064790d7d21d5381b77c06320380"
+    },
+    {
+      "case": "09_duplicate_import",
+      "file": "09_duplicate_import.dll",
+      "sha256": "0d7580458c55be581e05672f7454897217251cc680af5291e59ebbe473c418eb",
+      "purpose": "Duplicate imported symbol; distinct managed members",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "TickOne"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "TickTwo"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "d4b19f0eddb0342a571d271957e3afb9"
+    },
+    {
+      "case": "10_pe32_same_order",
+      "file": "10_pe32_same_order.dll",
+      "sha256": "1dcfc3abece17d593c32b1e9bebf32dfbd51f6df7fa01fe429161dab07591035",
+      "purpose": "PE32 architecture, same metadata order",
+      "architecture": "PE32",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "27abfd9cfda7519d5efb3f08a2a4f3ce",
+      "expected_pinvoke": "f572064790d7d21d5381b77c06320380"
+    },
+    {
+      "case": "11_multi_library",
+      "file": "11_multi_library.dll",
+      "sha256": "e4554616f3f002ee2cff0e1e34c9214f3fa6563a214427ab14d40a065d362bdf",
+      "purpose": "Multiple libraries; outside current candidate profile",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "USER32.dll",
+          "function": "GetDesktopWindow",
+          "managed_member": "GetDesktopWindow"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": false,
+      "expected_candidate": "",
+      "expected_pinvoke": "97e88097c8ca113a5431301c20dde503"
+    },
+    {
+      "case": "12_multi_library_reversed",
+      "file": "12_multi_library_reversed.dll",
+      "sha256": "4b3c1ceb57ccaa8d1bb7f12fa2ce9b575d0ccab7076c8dc9f00cc4c093111518",
+      "purpose": "Multiple libraries reversed; outside current profile",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "USER32.dll",
+          "function": "GetDesktopWindow",
+          "managed_member": "GetDesktopWindow"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": false,
+      "expected_candidate": "",
+      "expected_pinvoke": "9937ddffdbf861fbd3378cca093f3b6c"
+    },
+    {
+      "case": "13_no_pinvoke",
+      "file": "13_no_pinvoke.dll",
+      "sha256": "3fc42ed70458552aec816f76a54adf1fd99727c27338be1707d2486f110b91d5",
+      "purpose": "No P/Invoke negative control",
+      "architecture": "PE32+",
+      "mappings": [],
+      "native": false,
+      "invalid": false,
+      "eligible": false,
+      "expected_candidate": "",
+      "expected_pinvoke": ""
+    },
+    {
+      "case": "14_normal_native_import",
+      "file": "14_normal_native_import.dll",
+      "sha256": "ef172db41403e52442b9d880ead61242c708941c56d0e4d836ff013682a8a7af",
+      "purpose": "Native import/IAT present; do not count as CLR match",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": true,
+      "invalid": false,
+      "eligible": false,
+      "expected_candidate": "",
+      "expected_pinvoke": "f572064790d7d21d5381b77c06320380"
+    },
+    {
+      "case": "15_invalid_module_reference",
+      "file": "15_invalid_module_reference.dll",
+      "sha256": "172855d61027db873ae5437dd26a8d138e9da77deaba9563ed8e57538430281a",
+      "purpose": "Intentional malformed ModuleRef negative control",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetTickCount",
+          "managed_member": "GetTickCount"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": false,
+      "invalid": true,
+      "eligible": false,
+      "expected_candidate": "",
+      "expected_pinvoke": ""
+    },
+    {
+      "case": "16_one_dll_ordinal_literal",
+      "file": "16_one_dll_ordinal_literal.dll",
+      "sha256": "1ee84d75132968286752063f5f5b219147a1e38d1780f317a327992138090890",
+      "purpose": "Ordinal-like literal: exploratory metadata-only probe",
+      "architecture": "PE32+",
+      "mappings": [
+        {
+          "dll": "KERNEL32.dll",
+          "function": "#1",
+          "managed_member": "#1"
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "function": "GetCurrentProcessId",
+          "managed_member": "GetCurrentProcessId"
+        }
+      ],
+      "native": false,
+      "invalid": false,
+      "eligible": true,
+      "expected_candidate": "6666074755a2423ce7e40dab503bb10a",
+      "expected_pinvoke": "eb5833b2a6b56c45d11ec26d9d79726e"
+    }
+  ]
+}

@@ -62,11 +62,47 @@ class GUISmokeTest(unittest.TestCase):
                             app.navigate(view);root.update_idletasks()
                         if capture:
                             app.navigate("Indicators");root.update();ImageGrab.grab(bbox=(x,y,x+root.winfo_width(),y+root.winfo_height()),xdisplay=os.environ["DISPLAY"]).save(str(Path(capture).with_name("noctistrace-indicators-preview.png")))
+                        app.navigate("Disassembly");root.update_idletasks()
+                        self.assertIn("mnemonic",app.cols)
+                        app.navigate("Integrity");self.assertIn("field",app.cols)
+                        app.navigate("Address converter");root.update_idletasks()
+                        self.assertEqual(app.address_target,0x400)
+                        app.navigate("Hex preview");root.update_idletasks()
                         app.navigate("Imports");app.search.set("VirtualAllocEx");app.apply_filter()
                         self.assertEqual(len(app.filtered),1)
                         app.tree.selection_set("0");app.copy_row()
                         self.assertIn("VirtualAllocEx",root.clipboard_get())
-                        app.show_comparison(compare_analyses(app.data,app.data),str(path),str(path));root.update_idletasks()
+                        # Show the context dialog and compare two different synthetic files
+                        # with the same native import hash.
+                        fp=app.fingerprint_dialog();root.update()
+                        self.assertIn("reliability",fp.title())
+                        def descendants(widget):
+                            for child in widget.winfo_children():
+                                yield child
+                                yield from descendants(child)
+                        texts=[widget.get("1.0","end") for widget in descendants(fp) if widget.winfo_class()=="Text"]
+                        audit_text="\n".join(texts)
+                        self.assertIn("LIEF (PEFILE)",audit_text)
+                        for row in app.data["imphash_validation"].get("matching_engines",[]):
+                            self.assertIn(row,audit_text)
+                        fp.destroy()
+                        other=Path(tmp)/"synthetic-different.exe"
+                        modified=bytearray(visual_fixture())
+                        struct.pack_into("<I",modified,0x98+240+40+36,0x60000020)
+                        modified[0x1610]^=1
+                        other.write_bytes(modified)
+                        from pe_engine import analyze
+                        result=compare_analyses(app.data,analyze(other))
+                        self.assertTrue(result["native_imphash_match"])
+                        self.assertFalse(result["identical_sha256"])
+                        self.assertIn("imphash_low_discrimination",{w["code"] for w in result["warnings"]})
+                        comparison=app.show_comparison(result,str(path),str(other))
+                        comparison.geometry("1140x760+20+20");root.update()
+                        if os.environ.get("NOCTISTRACE_COMPARE_CAPTURE"):
+                            from PIL import ImageGrab
+                            cx,cy=comparison.winfo_rootx(),comparison.winfo_rooty()
+                            ImageGrab.grab(bbox=(cx,cy,cx+comparison.winfo_width(),cy+comparison.winfo_height()),xdisplay=os.environ["DISPLAY"]).save(os.environ["NOCTISTRACE_COMPARE_CAPTURE"])
+
                         for window in root.winfo_children():
                             if window.winfo_class()=="Toplevel":window.destroy()
                         app.navigate("Overview");app.toggle_theme();root.update_idletasks()

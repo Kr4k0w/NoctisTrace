@@ -6,8 +6,13 @@ from collections import Counter
 from pathlib import Path
 import pefile  # bundled reference implementation, MIT licensed
 from dotnet_engine import inspect_dotnet, normalize_pinvoke_pair
-from triage_engine import enrich_triage, scan_local_yara
+from triage_engine import enrich_triage, scan_local_yara, imphash_context, fuzzy_fingerprints
 from ordlookup import ordLookup
+from imphash_audit import inspect_native, cross_validate
+from advanced_engine import inspect_advanced
+
+CLR_COMPAT_LABEL = "PEStudio-compatible CLR Hash (validated scope)"
+CLR_COMPAT_SCOPE = "Empirical PEStudio 9.61 reference matches: 4 synthetic cases and 1 real-world sample; not validated on every assembly."
 
 MAX_FILE = 256 * 1024 * 1024
 MAX_STRINGS = 40000
@@ -107,38 +112,63 @@ class PE:
         protections={name:bool(dllflags&bit) for name,bit in [("ASLR (dynamic base)",0x40),("DEP / NX",0x100),("High entropy VA",0x20),("Control Flow Guard",0x4000),("No SEH",0x400)]}
         self.header=dict(machine=MACHINES.get(machine,hx(machine)),format="PE32+" if self.is64 else "PE32",type="DLL" if chars&0x2000 else "Executable",timestamp=timestamp(ts),timestamp_raw=ts,entry_point_rva=hx(self.entry),image_base=hx(self.base),subsystem=SUBSYSTEMS.get(subsys,hx(subsys)),sections=ns,characteristics=hx(chars),dll_characteristics=hx(dllflags),size_of_image=self.u(op+56,'I'),size_of_headers=self.header_size,section_alignment=self.u(op+32,'I'),file_alignment=self.u(op+36,'I'),checksum=hx(self.u(op+64,'I')),linker_version=f"{self.u(op+2,'B')}.{self.u(op+3,'B')}",protections=protections,rich_header_marker=b'Rich' in self.data[64:min(p,1024*1024)])
         return self.header
+    def import_name(self, r):
+        """Require a terminated ASCII name within a single mapped raw region."""
+        o=self.rva(r);limit=min(self.n-o,4096)
+        if r<self.header_size and o==r:limit=min(limit,self.header_size-r)
+        else:
+            for sec in self.sections:
+                d=r-sec["rva"]
+                if 0<=d<sec["raw_size"] and o==sec["raw_offset"]+d:
+                    limit=min(limit,sec["raw_size"]-d);break
+        end=self.data.find(b"\0",o,o+limit)
+        if end<0:raise PEError("Unterminated import name")
+        if end==o:raise PEError("Empty import name")
+        try:return self.data[o:end].decode("ascii")
+        except UnicodeDecodeError:raise PEError("Non-ASCII import name")
     def imports(self,delay=False):
-        r,size=self.directory(13 if delay else 1); result=[]
-        if not r or not size:return result
-        step=32 if delay else 20; width=8 if self.is64 else 4
+        r,size=self.directory(13 if delay else 1);result=[]
+        label="Delay imports" if delay else "Normal imports"
+        def warn(message):self.warnings.append(label+": "+message)
+        if not r and not size:return result
+        if not r or not size:warn("Inconsistent directory RVA or size");return result
+        step=32 if delay else 20;width=8 if self.is64 else 4
+        terminated=False
         for i in range(min(size//step,2048)):
-            fields=self.at(r+i*step,'IIIIIIII' if delay else 'IIIII')
-            if not any(fields):break
-            if delay:
-                attr,name,h,iat,lookup,*_=fields
-                if not attr&1:
-                    name-=self.base; lookup=(lookup or iat)-self.base
-                else: lookup=lookup or iat
-            else: lookup,ts,fw,name,iat=fields; lookup=lookup or iat
-            dll=self.rs(name)
+            try:
+                fields=self.at(r+i*step,'IIIIIIII' if delay else 'IIIII')
+                if not any(fields):terminated=True;break
+                if delay:
+                    attr,name,h,iat,lookup,*_=fields
+                    if not attr&1:
+                        name-=self.base;lookup=(lookup or iat)-self.base
+                    else:lookup=lookup or iat
+                else:lookup,ts,fw,name,iat=fields;lookup=lookup or iat
+                if not name or not lookup:raise PEError("Missing import descriptor name or thunk")
+                dll=self.import_name(name)
+            except PEError as exc:warn(str(exc));break
+            thunk_terminated=False
             for j in range(min(10000,MAX_IMPORTS-len(result))):
-                try: v=self.at(lookup+j*width,'Q' if self.is64 else 'I')
-                except PEError: self.warnings.append(f"Truncated thunk table: {dll}"); break
-                if not v:break
+                try:v=self.at(lookup+j*width,'Q' if self.is64 else 'I')
+                except PEError:warn(f"Truncated thunk table: {dll}");break
+                if not v:thunk_terminated=True;break
                 ordinal="";hint="";resolved=""
                 if v & (1<<(width*8-1)):
                     ordinal=v&0xffff;sym=f"Ordinal #{ordinal}"
+                    if v & ~((1<<(width*8-1))|0xffff):
+                        warn(f"Nonzero reserved ordinal bits: {dll}")
                     try:
                         known=ordLookup(dll.encode("ascii"),ordinal,make_name=False)
                         if known and known!=f"ord{ordinal}".encode():resolved=clean(known.decode("ascii","replace"))
                     except Exception:pass
                 else:
-                    try:
-                        hint=self.at(v,'H');sym=self.rs(v+2)
-                    except PEError: self.warnings.append(f"Invalid import name in {dll}"); break
+                    try:hint=self.at(v,'H');sym=self.import_name(v+2)
+                    except PEError as exc:warn(f"Invalid import name in {dll}: {exc}");break
                 category,tech=rule(resolved or sym)
                 result.append(dict(dll=dll,function=sym,resolved_name=resolved,ordinal=ordinal,hint=hint,thunk_rva=hx(lookup+j*width),kind="Delay" if delay else "Normal",category=category,technique=tech))
-            if len(result)>=MAX_IMPORTS: self.warnings.append("Import results capped.");break
+            if not thunk_terminated:warn(f"Thunk terminator not observed: {dll} (truncated or bounded walk)")
+            if len(result)>=MAX_IMPORTS:warn("Import results capped");break
+        if not terminated:warn("Descriptor terminator not observed within declared directory and inspection limit")
         return result
     def exports(self):
         r,size=self.directory(0)
@@ -316,33 +346,24 @@ def read_sample(path):
     return data
 
 def calculate_imphash(data):
-    """Return the reference IMPHASH and its status from normal imports only."""
-    ref=None
-    try:
-        ref=pefile.PE(data=data,fast_load=True)
-        import_index=pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]
-        directories=ref.OPTIONAL_HEADER.DATA_DIRECTORY
-        if len(directories)<=import_index or not directories[import_index].VirtualAddress:
-            return "", "No normal import table"
-        ref.parse_data_directories(directories=[import_index])
-        if not getattr(ref,"DIRECTORY_ENTRY_IMPORT",None) or not any(e.imports for e in ref.DIRECTORY_ENTRY_IMPORT):
-            return "", "Import table empty or unreadable"
-        value=ref.get_imphash()
-        if value and re.fullmatch(r"[0-9a-f]{32}",value):
-            return value, "Calculated with pefile "+pefile.__version__
-        return "", "No valid import hash"
-    except Exception as exc:
-        # Malformed PE metadata must not abort the rest of static inspection.
-        return "", "Unavailable: "+clean(str(exc))[:300]
-    finally:
-        if ref is not None:ref.close()
+    """Strict pinned pefile native fingerprint; no CLR or alternate fallback."""
+    native=inspect_native(data)
+    return native["value"],native["status"]
 
 def imphash_file(path):
     return calculate_imphash(read_sample(path))
 
+def audit_imphash_file(path):
+    data=read_sample(path)
+    pe=PE(data);pe.parse()
+    imports=pe.imports()
+    native=inspect_native(data)
+    audit=cross_validate(data,native,imports,pe.warnings)
+    return audit
+
 def pestudio_clr_candidate(pe, managed):
     """Empirical PEStudio 9.61 compatibility: first ImplMap mapping for a single-library,
-    import-table-free CLR assembly. Empirically checked on one authorized CLR reference only.
+    import-table-free CLR assembly. Reference matches documented in docs/clr-validation.md.
     No sample-specific digest is stored, and native IMPHASH is kept separate.
     """
     if any(pe.directory(i)!=(0,0) for i in (1,12,13)):
@@ -357,7 +378,7 @@ def pestudio_clr_candidate(pe, managed):
         return "", "Not applicable: first CLR mapping missing", ""
     canonical=normalize_pinvoke_pair(first["dll"], first["function"])
     value=hashlib.md5(canonical.encode("utf-8")).hexdigest()
-    return value, "Empirical PEStudio-style CLR fingerprint (first P/Invoke; validated on one reference sample)", canonical
+    return value, CLR_COMPAT_LABEL + " — " + CLR_COMPAT_SCOPE, canonical
 
 def compatible_imphash_file(path):
     data=read_sample(path)
@@ -367,6 +388,11 @@ def compatible_imphash_file(path):
     pe=PE(data);pe.parse()
     compat,why,_=pestudio_clr_candidate(pe,inspect_dotnet(pe))
     return (compat,why,"pestudio_clr_candidate") if compat else ("",status+"; "+why,"unavailable")
+
+def clr_candidate_file(path):
+    pe=PE(read_sample(path));pe.parse()
+    value,status,_=pestudio_clr_candidate(pe,inspect_dotnet(pe))
+    return value,status
 
 def pinvoke_hash_file(path):
     pe=PE(read_sample(path));pe.parse()
@@ -412,7 +438,8 @@ def analyze(path,minimum=5,yara_rules=None):
     result["tls"]=safe("TLS",pe.tls)
     result["strings"],result["iocs"],capped=strings(data,minimum,extract=False)
     if capped:pe.warnings.append("String extraction capped at 20,000 results per encoding (text truncated to 8 KiB per result).")
-    imp_hash,imp_status=calculate_imphash(data)
+    native=inspect_native(data)
+    imp_hash,imp_status=native["value"],native["status"]
     result["file"]["imphash"]=imp_hash
     result["file"]["imphash_status"]=imp_status
     if not imp_hash and pe.directory(1)[0]:pe.warnings.append("IMPHASH: "+imp_status)
@@ -428,9 +455,9 @@ def analyze(path,minimum=5,yara_rules=None):
     result["file"]["imphash_display_kind"]="native" if imp_hash else "pestudio_clr_candidate" if compat else "unavailable"
     if compat:
         result["dotnet_header"].extend([
-            dict(field="PEStudio-style CLR IMPHASH candidate",value=compat),
-            dict(field="Candidate input (MD5)",value=compat_input),
-            dict(field="Candidate status",value=compat_status)
+            dict(field=CLR_COMPAT_LABEL,value=compat),
+            dict(field="CLR compatibility input (MD5)",value=compat_input),
+            dict(field="CLR compatibility status",value=compat_status)
         ])
     if managed["present"]:
         result["header"]["managed_metadata_status"]=managed["status"]
@@ -438,7 +465,7 @@ def analyze(path,minimum=5,yara_rules=None):
         for row in result["dotnet_pinvoke"]:
             row["category"],row["technique"]=rule(row["function"])
         if not imp_hash and not pe.directory(1)[0]:
-            result["file"]["imphash_status"]="N/A — no native import table"
+            result["file"]["imphash_status"]="no native import table"
     repro=any(x["type"]=="Repro" for x in result["debug"])
     if repro:
         header["timestamp"]=f"Reproducible-build marker ({hx(header['timestamp_raw'])}); not interpreted as a build date"
@@ -455,9 +482,13 @@ def analyze(path,minimum=5,yara_rules=None):
     result["reference_checks"]=checks
     result["file"]["exphash"]=exphash
     result["file"]["exphash_algorithm"]="pefile 2024.8.26 (MD5 of named exports in parser order)"
+    result["fuzzy_hashes"]=fuzzy_fingerprints(data)
+    result["imphash_validation"]=cross_validate(data,native,result["imports"],pe.warnings)
+    result["imphash_context"]=imphash_context(result,pe.warnings)
+    result["yara_rule_sha256"]=""
     if yara_rules:
         try:
-            result["yara_matches"]=scan_local_yara(yara_rules,data)
+            result["yara_matches"],result["yara_rule_sha256"]=scan_local_yara(yara_rules,data,return_digest=True)
             result["yara_status"]=f"Completed: {len(result['yara_matches'])} rule match(es) — review rule intent"
         except Exception as exc:
             result["yara_status"]="Scan unavailable: "+clean(str(exc))[:400]
@@ -491,13 +522,22 @@ def analyze(path,minimum=5,yara_rules=None):
     if not repro and (header["timestamp_raw"]==0 or header["timestamp_raw"]>int(dt.datetime.now(dt.timezone.utc).timestamp())+86400):add("Info","Unusual compilation timestamp",header["timestamp"],"Timestamp may be zero, reproducible, or forged.")
     for name,enabled in header["protections"].items():
         if name in ("ASLR (dynamic base)","DEP / NX") and not enabled:add("Info",f"{name} not flagged",name,"Header mitigation flag absent; not an indicator of malware.")
+    validation=result["imphash_validation"]
+    if validation["status"]=="MISMATCH":
+        add("Medium","Native IMPHASH engine discrepancy","Disagreement: "+", ".join(validation["disagreeing_engines"]),"Review each result; the primary digest is preserved. This is not a malware verdict.")
+    elif validation["coverage"]=="Incomplete or uncertain" and native["import_directory_present"]:
+        add("Info","Native IMPHASH coverage limitation","; ".join(validation["limitations"])[:500] or "Incomplete import coverage","Inspect parser limitations before correlating the hash.")
+    ctx=result["imphash_context"]
+    if ctx["level"] in ("low","caution"):
+        add("Info","IMPHASH correlation caution",ctx["label"]+": "+"; ".join(x["detail"] for x in ctx["reasons"] if x["code"]!="interpretation")[:600],"Do not infer common malware family from import hashes; compare SHA-256 and other static evidence.")
     if result["packing_evidence"]:
-        add("Medium" if result["packing"]["status"]=="Elevated packing evidence" else "Info","Packing triage",result["packing"]["status"]+"; "+result["packing"]["packer_hints"],"Heuristic evidence; consult the Packing view.")
+        add("Medium" if result["packing"]["status"]=="Elevated packing evidence" else "Info","Packing triage",result["packing"]["status"]+"; "+(result["packing"]["packer_hints"] or "No known marker names"),"Heuristic evidence; consult the Packing view.")
     for x in result["capabilities"]:
         if x["confidence"]=="Correlated static evidence":add("Medium",x["capability"],x["evidence"][:350],x["interpretation"])
     if result["layout_checks"]:add("Info","PE layout checks",f'{len(result["layout_checks"])} structural observations',"Inspect file layout; not proof of tampering.")
     if result["yara_matches"]:add("Info","YARA rule matches",f'{len(result["yara_matches"])} local rule(s)',"A match depends on the rule logic, not a malware verdict.")
     for msg in dict.fromkeys(pe.warnings):add("Info","Analysis limitation",msg,"Some structures may be incomplete or malformed.")
+    inspect_advanced(pe,result)
     result["indicators"]=sorted(ind,key=lambda x:{"High":0,"Medium":1,"Info":2}[x["level"]])
     result["warnings"]=list(dict.fromkeys(pe.warnings))
     return result

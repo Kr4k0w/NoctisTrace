@@ -13,7 +13,8 @@ done
 rm -f -- "$DATA_HOME/applications/noctistrace.desktop" "$DATA_HOME/icons/hicolor/512x512/apps/noctistrace.png"
 rm -f -- "$DATA_HOME/noctistrace/assets/noctistrace.png" "$DATA_HOME/noctistrace/assets/noctistrace-56.png" "$DATA_HOME/noctistrace/assets/noctistrace-128.png"
 rmdir -- "$DATA_HOME/noctistrace/assets" 2>/dev/null || true
-rm -f -- "$DATA_HOME/noctistrace/triage_engine.py" "$DATA_HOME/noctistrace/enable-yara.sh" "$DATA_HOME/noctistrace/rules/triage.yar" "$DATA_HOME/noctistrace/__pycache__"/triage_engine.cpython-*.pyc
+rm -f -- "$APP/advanced_engine.py" "$APP/enable-disasm.sh" "$APP/__pycache__"/advanced_engine.cpython-*.pyc
+rm -f -- "$DATA_HOME/noctistrace/triage_engine.py" "$DATA_HOME/noctistrace/enable-yara.sh" "$DATA_HOME/noctistrace/enable-fuzzy.sh" "$APP/enable-lief.sh" "$APP/lief_worker.py" "$APP/__pycache__"/lief_worker.cpython-*.pyc "$DATA_HOME/noctistrace/optional_deps.py" "$DATA_HOME/noctistrace/imphash_audit.py" "$DATA_HOME/noctistrace/__pycache__"/imphash_audit.cpython-*.pyc "$DATA_HOME/noctistrace/__pycache__"/optional_deps.cpython-*.pyc "$DATA_HOME/noctistrace/rules/triage.yar" "$DATA_HOME/noctistrace/__pycache__"/triage_engine.cpython-*.pyc
 rmdir -- "$DATA_HOME/noctistrace/rules" 2>/dev/null || true
 if [ -f "$DATA_HOME/noctistrace/yara-venv/.noctistrace-owned" ]; then rm -rf -- "$DATA_HOME/noctistrace/yara-venv"; fi
 rm -f -- "$DATA_HOME/noctistrace/dotnet_engine.py" "$DATA_HOME/noctistrace/DNFILE_LICENSE.txt" "$DATA_HOME/noctistrace/__pycache__"/dotnet_engine.cpython-*.pyc

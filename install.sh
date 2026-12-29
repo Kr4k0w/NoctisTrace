@@ -33,14 +33,15 @@ if [ -e "$BIN/noctistrace" ] || [ -L "$BIN/noctistrace" ]; then
   fi
 fi
 touch "$APP/.noctistrace-owned"
-install -m 644 pe_engine.py noctistrace.py dotnet_engine.py triage_engine.py pefile.py PEFILE_LICENSE.txt DNFILE_LICENSE.txt README.md LICENSE "$APP/"
+install -m 644 pe_engine.py noctistrace.py dotnet_engine.py triage_engine.py advanced_engine.py pefile.py PEFILE_LICENSE.txt DNFILE_LICENSE.txt README.md LICENSE "$APP/"
 mkdir -p "$APP/ordlookup"
 install -m 644 ordlookup/*.py "$APP/ordlookup/"
 mkdir -p "$APP/dnfile"
 install -m 644 dnfile/*.py "$APP/dnfile/"
 mkdir -p "$APP/rules"
 install -m 644 rules/triage.yar "$APP/rules/"
-install -m 755 enable-yara.sh "$APP/enable-yara.sh"
+install -m 755 enable-yara.sh enable-fuzzy.sh enable-lief.sh enable-disasm.sh "$APP/"
+install -m 644 optional_deps.py imphash_audit.py lief_worker.py "$APP/"
 mkdir -p "$APP/assets"
 install -m 644 assets/noctistrace.png assets/noctistrace-56.png assets/noctistrace-128.png "$APP/assets/"
 install -m 644 assets/noctistrace.png "$ICON_DIR/noctistrace.png"

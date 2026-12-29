@@ -110,7 +110,11 @@ class DotNetTest(unittest.TestCase):
             self.assertEqual(r["file"]["pestudio_imphash_candidate"],value)
             self.assertEqual(r["file"]["imphash_display"],value)
             self.assertIn(value,summary(r))
+            self.assertIn("PEStudio-compatible CLR Hash (validated scope)",summary(r))
+            self.assertIn("4 synthetic cases and 1 real-world sample",r["file"]["pestudio_imphash_status"])
             h=Path(tmp)/"report.html";write_report(r,h);self.assertIn(value,h.read_text())
+            self.assertIn("PEStudio-compatible CLR Hash (validated scope)",h.read_text())
+            self.assertIn("not validated on every assembly",h.read_text())
     def test_compatible_prefer_native(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"native.exe";p.write_bytes(fixture())

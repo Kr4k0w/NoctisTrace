@@ -1,6 +1,6 @@
 """Independent, bounded static triage and comparison helpers. Never executes samples."""
 from __future__ import annotations
-import hashlib, math, re, struct, ipaddress
+import hashlib, math, re, struct, ipaddress, importlib
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -94,36 +94,171 @@ PACKER_NAMES=[
  ("PECompact",re.compile(r"^\.?pec[0-9]+$|^\.?pecompact$",re.I)),
 ]
 def detect_packing(pe,r):
-    evidence=[];hits=set();strong=0;families=set()
-    def add(signal,level,detail,offset="",family="",weight=0):
-        nonlocal strong
+    """Correlate independent static hints without interpreting them as a verdict."""
+    evidence=[];hits=set();groups=set();families=set()
+    def add(signal,level,detail,offset="",family="",group=""):
         key=(signal,detail)
         if key in hits:return
-        hits.add(key);evidence.append(dict(signal=signal,level=level,evidence=detail,offset=offset,packer=family))
+        hits.add(key);evidence.append(dict(signal=signal,level=level,evidence=detail,offset=offset,packer=family,group=group or "context only"))
         if family:families.add(family)
-        strong+=weight
-    for s in pe.sections:
-        name=s["name"];off=s["raw_offset"];n=s["raw_size"];e=s["entropy"]
-        for family,p in PACKER_NAMES:
-            if p.fullmatch(name):
-                add("Packer-like section name","Medium",name,hx(off),family,1)
-        if n>=1024 and e is not None and e>=7.2 and "X" in s["permissions"]:
-            add("High-entropy executable section","Medium",f'{name}: {e:.3f}',hx(off),weight=1)
-        if s["entry_point"] and s["virtual_size"]>n and n>0 and s["virtual_size"]/n>=4:
-            add("Entry section expands substantially in memory","Medium",f'{name}: virtual {s["virtual_size"]:,} / raw {n:,}',hx(off),weight=1)
-        if "X" in s["permissions"] and "W" in s["permissions"]:
+        if group:groups.add(group)
+    high_code=False;high_data=[];high_sections=[];entry_expand=False;entry_rwx=False
+    for sec in pe.sections:
+        name=sec["name"];off=sec["raw_offset"];n=sec["raw_size"];e=sec["entropy"]
+        for family,pattern in PACKER_NAMES:
+            if pattern.fullmatch(name):add("Packer-like section name","Medium",name,hx(off),family,"packer-like name")
+        complete=sec.get("hash_scope")=="Complete"
+        high=complete and n>=1024 and e is not None and e>=7.2
+        if high:
+            high_sections.append(dict(name=name,entropy=e,permissions=sec["permissions"],offset=hx(off)))
+        if high and "X" in sec["permissions"]:
+            high_code=True
+            add("High-entropy executable section","Medium",f'{name}: {e:.3f}',hx(off),group="executable entropy")
+            if sec["entry_point"] and pe.entry:
+                add("Entry point in high-entropy code","Info",name,hx(off),group="")
+        elif high and "X" not in sec["permissions"]:
+            high_data.append(sec)
+        if sec["entry_point"] and pe.entry and sec["virtual_size"]>n and n>0 and sec["virtual_size"]/n>=4:
+            entry_expand=True
+            add("Entry section expands substantially in memory","Medium",f'{name}: virtual {sec["virtual_size"]:,} / raw {n:,}',hx(off),group="entry expansion")
+        if "X" in sec["permissions"] and "W" in sec["permissions"]:
+            entry_rwx=entry_rwx or bool(sec["entry_point"] and pe.entry)
             add("Writable executable section","Medium",name,hx(off))
     for marker,family in [(b"UPX!","UPX"),(b"MPRESS1","MPRESS"),(b"MPRESS2","MPRESS"),(b"VMProtect","VMProtect"),(b"Themida","Themida / WinLicense")]:
         at=pe.data.find(marker)
-        if at>=0:add("Literal packer marker","Info",marker.decode("ascii"),hx(at),family,1 if family in families else 0)
+        if at>=0:add("Literal packer marker","Info",marker.decode("ascii"),hx(at),family,"corroborating marker" if family in families else "")
     normal=[x for x in r["imports"] if x["kind"]=="Normal"]
-    if not r["dotnet"]["present"] and "DLL" not in r["header"]["type"] and 0<len(normal)<=8:
-        if any(x["signal"]=="High-entropy executable section" for x in evidence):
-            add("Sparse native imports with high executable entropy","Medium",f"{len(normal)} native imports",weight=1)
-    if strong>=3:level="Elevated packing evidence"
-    elif evidence:level="Packing-related hints"
+    sparse_native=not r["dotnet"]["present"] and "DLL" not in r["header"]["type"] and 0<len(normal)<=8
+    if sparse_native and high_code:
+        add("Sparse native imports with high executable entropy","Medium",f"{len(normal)} native imports",group="sparse imports")
+    # High-entropy non-code (e.g. compressed resources) is not a packing signal alone.
+    # Surface it only alongside independent native executable context.
+    if sparse_native and high_data and (entry_expand or entry_rwx or high_code):
+        for sec in high_data:
+            add("High-entropy non-code section in sparse-import executable","Info",f'{sec["name"]}: {sec["entropy"]:.3f}; {len(normal)} native imports',hx(sec["raw_offset"]))
+        add("Sparse imports with high-entropy data and entry/code context","Medium",f"{len(normal)} native imports; {len(high_data)} high-entropy data section(s)",group="sparse imports")
+    if high_code and not normal and not r["dotnet"]["present"] and "DLL" not in r["header"]["type"]:
+        add("No parsed native imports with high executable entropy","Info","Native import table absent, empty or unreadable; hidden or unavailable imports cannot be distinguished.")
+    # Context such as resource compression and embedded files must remain visible
+    # even when it is insufficient to classify executable packing.
+    has_packing_hints=bool(evidence)
+    partial=[sec["name"] for sec in pe.sections if sec["raw_size"] and sec.get("hash_scope")!="Complete"]
+    overall=r["file"]["entropy"]
+    high_overall=pe.n>=1024 and overall>=7.2
+    embedded=len(r.get("embedded_pe",[]))
+    if high_overall:
+        add("High overall file entropy","Info",f"{overall:.3f}/8; compressed or encrypted data is possible.")
+    for sec in high_data:
+        add("High-entropy non-executable section","Info",f'{sec["name"]}: {sec["entropy"]:.3f}/8; may contain compressed resources or data.',hx(sec["raw_offset"]))
+    if embedded:
+        add("Embedded PE headers","Info",f"{embedded} validated secondary header(s); may be bundled files or payloads. Extents and behavior are unverified.")
+    if partial:
+        add("Incomplete section entropy","Info",", ".join(partial))
+    if len(groups)>=3:level="Elevated packing evidence"
+    elif has_packing_hints:level="Packing-related hints"
+    elif evidence:level="Inconclusive"
     else:level="No packing hints detected"
-    return dict(status=level,packer_hints=", ".join(sorted(families)),evidence_count=len(evidence),note="Heuristics only; names, markers and entropy do not prove packing or maliciousness."),evidence
+    return dict(status=level,packer_hints=", ".join(sorted(families)),evidence_count=len(evidence),
+                support_groups=sorted(groups),entropy_incomplete_sections=partial,normal_import_count=len(normal),
+                overall_entropy=overall,high_overall_entropy=high_overall,high_entropy_sections=high_sections,
+                embedded_pe_headers=embedded,entropy_threshold=7.2,
+                note="Heuristics only. High overall or non-executable entropy, embedded headers and missing section bytes provide context, not proof of packing. Marker names are mutable; absence is not proof of an unpacked file. Evidence groups are not a calibrated probability or malware verdict."),evidence
+
+
+
+def imphash_context(r, parser_warnings=()):
+    """Assess how much discriminatory evidence the available import hash carries.
+    Does not change, suppress, or replace any fingerprint or estimate malware probability.
+    """
+    f=r["file"];normal=[x for x in r.get("imports",[]) if x.get("kind")=="Normal"]
+    unique={(x.get("dll","").casefold(),str(x.get("resolved_name") or x.get("function") or "").casefold()) for x in normal}
+    reasons=[]
+    def reason(code,detail):reasons.append(dict(code=code,detail=detail))
+    kind="native" if f.get("imphash") else "pestudio_clr_candidate" if f.get("pestudio_imphash_candidate") else "unavailable"
+    packing=r.get("packing",{})
+    if kind=="unavailable":
+        reason("no_native_hash",f.get("imphash_status","No valid native IMPHASH"))
+        level="unavailable";label="Unavailable"
+    elif kind=="pestudio_clr_candidate":
+        reason("experimental_clr","The PEStudio-compatible CLR hash uses only the first CLR mapping; it is not native IMPHASH. Reference compatibility does not establish broad compatibility or sample relatedness.")
+        level="low";label="Reduced discriminatory value"
+    else:
+        level="context";label="Context required"
+        if len(unique)<=8:
+            reason("sparse_imports",f"{len(unique)} unique parsed normal imports ({len(normal)} entries). Small import sets can produce identical IMPHASH values for different files.")
+            level="low"
+        groups=packing.get("support_groups",[])
+        if groups:
+            reason("packing_evidence","Potential packing signals: "+", ".join(groups)+". The visible imports may not represent the payload.")
+            if ("executable entropy" in groups and len(unique)<=8) or packing.get("status")=="Elevated packing evidence":level="low"
+            elif level!="low":level="caution"
+        elif packing.get("evidence_count"):
+            reason("packing_context","Packing assessment is uncertain or other context is present (entropy, embedded content, section properties or incomplete evidence). Review observations before correlating imports.")
+            if level=="context":level="caution"
+        ref=next((x for x in r.get("reference_checks",[]) if x.get("check")=="Normal import count"),None)
+        if not ref or ref.get("status")!="Match" or any("import" in str(x).lower() for x in parser_warnings):
+            reason("parser_coverage","Normal import parsing may be incomplete or reference counts differ. Review parser warnings before correlating hashes.")
+            level="low"
+        val=r.get("imphash_validation",{})
+        if val.get("status")=="MISMATCH":
+            reason("engine_disagreement","Independent import engines disagree; the primary hash is not cross-validated.")
+            level="low"
+        elif val.get("coverage")=="Incomplete or uncertain":
+            reason("import_coverage_uncertain","The import directory or complete ordered normalization could not be independently confirmed.")
+            level="low"
+        elif val.get("status")=="UNAVAILABLE":
+            reason("engine_unavailable","Independent IMPHASH verification is unavailable; only the pinned primary result is reported.")
+            if level=="context":level="caution"
+        if packing.get("entropy_incomplete_sections"):
+            reason("partial_entropy","Some section bytes were unavailable or only partially inspected; packing assessment is incomplete.")
+            if level=="context":level="caution"
+        if level=="low":label="Reduced discriminatory value"
+        elif level=="caution":label="Use with caution"
+    reason("interpretation","An import hash describes visible import structure, not the full file or confirmed runtime behavior. Use SHA-256 and independent evidence for correlation.")
+    return dict(kind=kind,level=level,label=label,normal_import_count=len(normal),unique_normal_imports=len(unique),native_import_libraries=len({x[0] for x in unique}),packing_status=packing.get("status","Unknown"),reasons=reasons,sparse_threshold=8)
+
+
+def validate_reference_hash(r,expected,kind="native"):
+    if not re.fullmatch(r"[0-9a-fA-F]{32}",expected):raise ValueError("Reference hash must contain exactly 32 hexadecimal digits")
+    fields={"native":"imphash","clr-candidate":"pestudio_imphash_candidate","pinvoke":"pinvoke_hash"}
+    if kind not in fields:raise ValueError("Unknown fingerprint kind")
+    actual=r["file"].get(fields[kind],"")
+    return dict(kind=kind,expected=expected.lower(),actual=actual,status="match" if actual and actual.lower()==expected.lower() else "mismatch" if actual else "unavailable",note="Comparison with analyst-supplied reference; does not prove universal cross-tool compatibility.")
+
+def fuzzy_fingerprints(data):
+    """Optional offline whole-file fuzzy hashes. Missing/unsupported results are explicit."""
+    result={}
+    for name in ("tlsh","ssdeep"):
+        try:
+            module=importlib.import_module(name)
+            value=module.hash(data)
+            if name=="tlsh":
+                valid=isinstance(value,str) and bool(re.fullmatch(r"(?:T1)?[a-fA-F0-9]{70}",value))
+            else:
+                valid=isinstance(value,str) and bool(re.fullmatch(r"[0-9]+:[A-Za-z0-9+/]+:[A-Za-z0-9+/]+",value))
+            result[name]=dict(value=value if valid else "",status="Computed" if valid else "Unavailable — input insufficient or no valid digest")
+        except (ImportError,OSError):
+            result[name]=dict(value="",status="Optional dependency unavailable")
+        except Exception:
+            result[name]=dict(value="",status="Unavailable — hashing failed")
+    return result
+
+
+def fuzzy_comparison(a,b):
+    rows=[]
+    for name in ("tlsh","ssdeep"):
+        av=a.get("fuzzy_hashes",{}).get(name,{});bv=b.get("fuzzy_hashes",{}).get(name,{})
+        x,y=av.get("value",""),bv.get("value","")
+        value=None;status="Not comparable: "+av.get("status","Not computed")+" / "+bv.get("status","Not computed")
+        if x and y:
+            try:
+                module=importlib.import_module(name)
+                score=module.diff(x,y) if name=="tlsh" else module.compare(x,y)
+                if not isinstance(score,int) or score<0 or (name=="ssdeep" and score>100):raise ValueError("Invalid score")
+                value=score;status="Compared"
+            except Exception:status="Not comparable: comparison failed"
+        rows.append(dict(metric="TLSH distance" if name=="tlsh" else "ssdeep score",value=value,status=status,interpretation="Lower distance means closer; not a percentage." if name=="tlsh" else "0–100 matching score; not a probability of family membership."))
+    return rows
 
 def validate_layout(pe):
     findings=[]
@@ -303,7 +438,7 @@ def enrich_triage(pe,r):
     r["yara_status"]="Not requested"
     return r
 
-def scan_local_yara(path,data,timeout=10):
+def scan_local_yara(path,data,timeout=10,*,return_digest=False):
     """Optional offline user-selected rules; no network, includes or sample execution."""
     try:import yara
     except ImportError as e:raise RuntimeError("Optional YARA module unavailable. Install yara-python in the Python environment running NoctisTrace.") from e
@@ -322,7 +457,7 @@ def scan_local_yara(path,data,timeout=10):
             elif isinstance(s,tuple):found.append(f"{s[1]} @ {hx(s[0])}")
             if len(found)>=32:break
         out.append(dict(rule=match.rule,namespace=match.namespace,tags=", ".join(match.tags),description=safe_meta(match.meta.get("description","")),matches="; ".join(found[:32])))
-    return out
+    return (out,hashlib.sha256(rule_data).hexdigest()) if return_digest else out
 
 def compare_analyses(a,b):
     def keys(r,kind):
@@ -331,7 +466,9 @@ def compare_analyses(a,b):
         if kind=="Exports":return {x["name"].casefold() for x in r["exports"] if x["name"]!="(unnamed)"}
         if kind=="Section SHA-256":return {x["sha256"] for x in r["sections"] if x.get("sha256") and x.get("hash_scope")=="Complete"}
         if kind=="Resource SHA-256":return {x["sha256"] for x in r["resources"] if x.get("sha256")}
-        if kind=="IOC strings":return {(x["type"]+": "+x["value"]).casefold() for x in r["iocs"]}
+        if kind=="IOC strings":
+            # Paths and URL paths may be case-sensitive; do not collapse distinct strings.
+            return {x["type"]+": "+(x["value"].casefold() if x["type"] in ("Domain","IPv4","IPv6","SHA-256 string","SHA-1 string","MD5 string","CVE reference") else x["value"]) for x in r["iocs"]}
         if kind=="Extracted strings":return {x["text"] for x in r["strings"]}
         if kind=="Capabilities":return {x["capability"] for x in r["capabilities"]}
         if kind=="YARA rules":return {x["namespace"]+":"+x["rule"] for x in r["yara_matches"]}
@@ -339,7 +476,39 @@ def compare_analyses(a,b):
     metrics=[]
     for kind in ("Imports","P/Invoke","Exports","Section SHA-256","Resource SHA-256","IOC strings","Extracted strings","Capabilities","YARA rules"):
         x,y=keys(a,kind),keys(b,kind);union=x|y;common=x&y
-        comparable=kind!="YARA rules" or (a["yara_status"].startswith("Completed:") and b["yara_status"].startswith("Completed:"))
-        metrics.append(dict(metric=kind,left=len(x),right=len(y),common=len(common),jaccard_percent=round(100*len(common)/len(union),2) if union and comparable else None,only_left=len(x-y),only_right=len(y-x),examples_common=sorted(common)[:12],examples_left=sorted(x-y)[:12],examples_right=sorted(y-x)[:12]))
+        comparable=kind!="YARA rules" or (a["yara_status"].startswith("Completed:") and b["yara_status"].startswith("Completed:") and bool(a.get("yara_rule_sha256")) and a.get("yara_rule_sha256")==b.get("yara_rule_sha256"))
+        metrics.append(dict(metric=kind,left=len(x),right=len(y),common=len(common) if comparable else None,jaccard_percent=round(100*len(common)/len(union),2) if union and comparable else None,only_left=len(x-y) if comparable else None,only_right=len(y-x) if comparable else None,examples_common=sorted(common)[:12] if comparable else [],examples_left=sorted(x-y)[:12] if comparable else [],examples_right=sorted(y-x)[:12] if comparable else [],comparable=comparable,comparison_note="Same-source rule scan required" if not comparable else "No evidence on either side" if not union else ""))
     af,bf=a["file"],b["file"]
-    return dict(schema="noctistrace.compare.v1",left=dict(name=af["name"],sha256=af["sha256"],imphash=af["imphash"],pinvoke_hash=af["pinvoke_hash"],architecture=a["header"]["machine"]),right=dict(name=bf["name"],sha256=bf["sha256"],imphash=bf["imphash"],pinvoke_hash=bf["pinvoke_hash"],architecture=b["header"]["machine"]),identical_sha256=af["sha256"]==bf["sha256"],native_imphash_match=bool(af["imphash"] and af["imphash"]==bf["imphash"]),pinvoke_hash_match=bool(af["pinvoke_hash"] and af["pinvoke_hash"]==bf["pinvoke_hash"]),metrics=metrics,note="Set similarities over extracted static evidence; not proof of common malware family. Empty sets have no similarity value.")
+    identical=bool(af["sha256"] and af["sha256"]==bf["sha256"])
+    native_match=bool(af["imphash"] and af["imphash"]==bf["imphash"])
+    pinvoke_match=bool(af["pinvoke_hash"] and af["pinvoke_hash"]==bf["pinvoke_hash"])
+    ca=a.get("imphash_context") or imphash_context(a,a.get("warnings",[]))
+    cb=b.get("imphash_context") or imphash_context(b,b.get("warnings",[]))
+    notices=[]
+    def warn(level,code,detail):notices.append(dict(level=level,code=code,detail=detail))
+    if identical:warn("Info","identical_sha256","SHA-256 values agree; the files have the same cryptographic fingerprint. Does not establish maliciousness.")
+    if native_match and not identical:
+        warn("Review","same_imphash_different_sha256","Same native IMPHASH, different SHA-256. Matching imports are not evidence of identical files or a shared malware family.")
+        if any(c["level"] in ("low","caution") for c in (ca,cb)):
+            warn("Caution","imphash_low_discrimination","At least one file has sparse imports, packing-related context, or limited parser coverage. Treat the IMPHASH match as a weak pivot and correlate additional evidence.")
+    if not identical and pinvoke_match:
+        warn("Review","pinvoke_match_different_sha256","Matching CLR P/Invoke fingerprints are separate from native IMPHASH; they do not prove a common payload.")
+    for side,c,source in (("Left",ca,a),("Right",cb,b)):
+        v=source.get("imphash_validation",{})
+        if v.get("status")=="MISMATCH":
+            warn("Caution","imphash_engine_disagreement_"+side.lower(),side+": Independent engines disagree on native import evidence. A primary hash match is not verified across engines.")
+        elif v.get("status")=="UNAVAILABLE" and c["kind"]=="native":
+            warn("Info","imphash_engine_unavailable_"+side.lower(),side+": independent IMPHASH verification unavailable.")
+
+        if c["kind"]=="pestudio_clr_candidate":
+            warn("Info","experimental_clr_"+side.lower(),side+": PEStudio-compatible CLR hash (validated scope) is not a native IMPHASH comparison key.")
+        if c["packing_status"]!="No packing hints detected" and c["packing_status"]!="Unknown":
+            warn("Info","packing_"+side.lower(),side+": "+c["packing_status"]+"; visible imports may not represent the complete payload.")
+    if not identical and not native_match and not pinvoke_match:
+        warn("Info","no_matching_import_fingerprint","No matching available native or CLR import fingerprint; this does not establish that the samples are unrelated.")
+    def digest_state(x,y):return "Unavailable" if not x or not y else "Match" if x==y else "Different"
+    def side(r,c):
+        f=r["file"]
+        return dict(name=f["name"],sha256=f["sha256"],imphash=f["imphash"],pinvoke_hash=f["pinvoke_hash"],architecture=r["header"]["machine"],size=f["size"],entropy=f["entropy"],packing=r.get("packing",{}),imphash_context=c,imphash_validation={**{k:r.get("imphash_validation",{}).get(k) for k in ("status","coverage","ordered_sequence_status","yara","lief","matching_engines","disagreeing_engines","unavailable_engines")}, "primary": {k:r.get("imphash_validation",{}).get("primary",{}).get(k) for k in ("engine","version","value","parsed_count","status")}},section_count=len(r.get("sections",[])),fuzzy_hashes=r.get("fuzzy_hashes",{}))
+    from advanced_engine import binary_comparison
+    return dict(binary_comparison=binary_comparison(a,b),schema="noctistrace.compare.v1",left=side(a,ca),right=side(b,cb),identical_sha256=identical,native_imphash_match=native_match,pinvoke_hash_match=pinvoke_match,fingerprint_states=dict(sha256=digest_state(af["sha256"],bf["sha256"]),native_imphash=digest_state(af["imphash"],bf["imphash"]),pinvoke_hash=digest_state(af["pinvoke_hash"],bf["pinvoke_hash"])),warnings=notices,metrics=metrics,fuzzy_metrics=fuzzy_comparison(a,b),note="Set and fuzzy similarities over extracted static evidence; not proof of common malware family. Empty sets or differently configured YARA scans are not comparable. No family or maliciousness score is assigned.")
