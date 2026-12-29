@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a101b">
+  <meta name="description" content="NoctisTrace is a Linux-native, open-source malware triage and static PE analysis toolkit for threat hunters, SOC analysts and DFIR responders.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NoctisTrace — Trace the evidence. Hunt the threat.">
+  <meta property="og:description" content="Offline static PE analysis, evidence correlation and malware triage for Linux.">
+  <meta property="og:image" content="https://kr4k0w.github.io/NoctisTrace/assets/noctistrace-dashboard-v1.1.png">
+  <meta property="og:url" content="https://kr4k0w.github.io/NoctisTrace/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://kr4k0w.github.io/NoctisTrace/">
+  <link rel="icon" type="image/png" href="assets/noctistrace-128.png">
+  <title>NoctisTrace — Static PE analysis for Linux</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="NoctisTrace home">
+        <img src="assets/noctistrace-128.png" alt="" width="40" height="40">
+        <span>Noctis<span class="brand-accent">Trace</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+      <nav id="site-nav" class="nav" aria-label="Main navigation">
+        <a href="#capabilities" data-i18n="navCapabilities">Capabilities</a>
+        <a href="#workspace" data-i18n="navWorkspace">Workspace</a>
+        <a href="#validation" data-i18n="navValidation">Validation</a>
+        <a href="#install" data-i18n="navInstall">Install</a>
+      </nav>
+      <div class="header-actions">
+        <div class="language" role="group" aria-label="Language">
+          <button type="button" data-language="en" aria-pressed="true">EN</button>
+          <button type="button" data-language="pt-BR" aria-pressed="false">PT</button>
+        </div>
+        <a class="header-git" href="https://github.com/Kr4k0w/NoctisTrace">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <a class="release-label" href="https://github.com/Kr4k0w/NoctisTrace/blob/main/RELEASE_NOTES.md"><span class="status-dot"></span><span data-i18n="releaseLabel">v1.2.0 · Advanced PE Analysis</span><span aria-hidden="true">↗</span></a>
+          <h1><span data-i18n="heroTitle1">Trace the evidence.</span><br><span class="gradient-text" data-i18n="heroTitle2">Hunt the threat.</span></h1>
+          <p class="hero-desc" data-i18n="heroDesc">Linux-native static PE analysis and malware triage for threat hunters, SOC analysts and DFIR responders. Inspect Windows binaries without executing them.</p>
+          <div class="hero-buttons">
+            <a class="button primary" href="https://github.com/Kr4k0w/NoctisTrace/releases"><span data-i18n="download">Get NoctisTrace</span><span aria-hidden="true">↗</span></a>
+            <a class="button secondary" href="https://github.com/Kr4k0w/NoctisTrace"><span data-i18n="source">View source</span><span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="hero-meta"><span><i></i><span data-i18n="offline">Offline core</span></span><span><i></i>Linux / Python</span><span><i></i>MIT License</span></div>
+        </div>
+        <div class="hero-visual">
+          <div class="application-frame">
+            <div class="window-bar"><div class="window-dots"><i></i><i></i><i></i></div><span>NOCTISTRACE / WORKSPACE</span><span class="window-version">v1.1.0</span></div>
+            <img src="assets/noctistrace-dashboard-v1.1.png" alt="Actual NoctisTrace v1.1.0 dashboard showing a synthetic PE sample, fingerprints and section entropy" width="1440" height="900" fetchpriority="high" data-i18n-alt="heroAlt">
+          </div>
+          <div class="visual-caption"><span data-i18n="heroCaption">Actual application capture · Synthetic fixture · v1.1.0</span><a href="#workspace" data-i18n="explore">Explore the workspace ↓</a></div>
+        </div>
+      </div>
+    </section>
+    <div class="facts-band">
+      <div class="container facts-grid">
+        <div><strong>PE32 / PE32+</strong><span data-i18n="fact1">Native & managed binaries</span></div>
+        <div><strong>GUI + CLI</strong><span data-i18n="fact2">Desktop and automation</span></div>
+        <div><strong>YARA · LIEF</strong><span data-i18n="fact3">Optional local engines</span></div>
+        <div><strong>JSON · HTML</strong><span data-i18n="fact4">Evidence and report export</span></div>
+      </div>
+    </div>
+
+    <section class="section container" id="capabilities">
+      <div class="section-heading"><div><p class="eyebrow" data-i18n="capEyebrow">Capabilities</p><h2 data-i18n="capTitle">Built for evidence-driven triage.</h2></div><p data-i18n="capDesc">From the first fingerprint to deeper structural inspection, keep the evidence in one local workflow.</p></div>
+      <div class="cap-grid">
+        <article class="feature"><div class="feature-icon">#</div><h3 data-i18n="c1t">File fingerprints</h3><p data-i18n="c1d">MD5, SHA-1, SHA-256, native IMPHASH, EXPHASH, CLR fingerprints and optional fuzzy hashing.</p><div class="tags"><span>IMPHASH</span><span>TLSH</span><span>ssdeep</span></div></article>
+        <article class="feature"><div class="feature-icon">PE</div><h3 data-i18n="c2t">PE &amp; CLR internals</h3><p data-i18n="c2d">Inspect sections, imports, exports, resources, TLS, certificates and managed metadata including P/Invoke.</p><div class="tags"><span>PE32+</span><span>.NET</span><span>CLR</span></div></article>
+        <article class="feature"><div class="feature-icon">∿</div><h3 data-i18n="c3t">Entropy &amp; packing context</h3><p data-i18n="c3d">Correlate entropy, executable sections and packing indicators while distinguishing inconclusive observations.</p><div class="tags"><span data-i18n="tagEntropy">Entropy</span><span data-i18n="tagSections">Section map</span></div></article>
+        <article class="feature"><div class="feature-icon">◎</div><h3 data-i18n="c4t">Threat hunting leads</h3><p data-i18n="c4d">Extract candidate IOCs, match trusted local YARA rules and examine evidence-backed ATT&amp;CK candidates.</p><div class="tags"><span>IOC</span><span>YARA</span><span>ATT&amp;CK</span></div></article>
+        <article class="feature"><div class="feature-icon">0x</div><h3 data-i18n="c5t">Binary inspection</h3><p data-i18n="c5d">Inspect Rich records, checksums, supported Authentihash layouts, relocations and bounded x86/x64 disassembly.</p><div class="tags"><span>RVA / VA</span><span>Hex</span><span>Rich</span></div></article>
+        <article class="feature"><div class="feature-icon">⇄</div><h3 data-i18n="c6t">Compare &amp; report</h3><p data-i18n="c6d">Compare samples, highlight shared fingerprints, inspect byte differences, triage directories and export findings.</p><div class="tags"><span>JSON</span><span>HTML</span><span>CSV</span></div></article>
+      </div>
+    </section>
+
+    <section class="section workspace-section" id="workspace">
+      <div class="container">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="wEyebrow">Desktop workspace</p><h2 data-i18n="wTitle">See the evidence in context.</h2></div><p data-i18n="wDesc">Real application captures using synthetic fixtures. These screenshots depict v1.1.0; v1.2.0 adds advanced PE views.</p></div>
+        <div class="workspace">
+          <div class="workspace-tabs" role="tablist" aria-label="Application screenshots">
+            <button type="button" role="tab" aria-selected="true" aria-controls="screenshot-panel" id="tab-overview" data-shot="overview"><span data-i18n="tOverview">Overview</span></button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="screenshot-panel" id="tab-indicators" data-shot="indicators" tabindex="-1"><span data-i18n="tIndicators">Indicators</span></button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="screenshot-panel" id="tab-comparison" data-shot="comparison" tabindex="-1"><span data-i18n="tComparison">Comparison</span></button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="screenshot-panel" id="tab-light" data-shot="light" tabindex="-1"><span data-i18n="tLight">Light theme</span></button>
+          </div>
+          <div class="workspace-panel" role="tabpanel" id="screenshot-panel" aria-labelledby="tab-overview" tabindex="0">
+            <div class="screen-wrap"><img id="workspace-img" src="assets/noctistrace-dashboard-v1.1.png" alt="Sample triage overview with fingerprints and entropy graph" width="1440" height="900" loading="lazy"></div>
+            <div class="workspace-info"><div><h3 id="shot-title">Sample overview</h3><p id="shot-desc">Review hashes, entropy, section layout and triage context at a glance.</p></div><a id="shot-open" href="assets/noctistrace-dashboard-v1.1.png" target="_blank" rel="noopener" class="text-link" data-i18n="fullScreen">Open full size ↗</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" id="release">
+      <div class="release-grid">
+        <div class="release-copy"><p class="eyebrow" data-i18n="rEyebrow">Release spotlight · v1.2.0</p><h2 data-i18n="rTitle">Go deeper into the binary.</h2><p data-i18n="rDesc">Advanced PE analysis expands the existing native and managed workflow with structural inspection, address conversion and practical hunting utilities.</p><a class="text-link" href="https://github.com/Kr4k0w/NoctisTrace/blob/main/RELEASE_NOTES.md" data-i18n="rLink">Read release notes ↗</a></div>
+        <div class="release-list">
+          <div><span class="check">+</span><div><h3 data-i18n="r1t">Integrity and structure</h3><p data-i18n="r1d">Rich Header records, checksum, supported Authentihash, Load Config and relocations.</p></div></div>
+          <div><span class="check">+</span><div><h3 data-i18n="r2t">Read-only binary navigation</h3><p data-i18n="r2d">Bounded disassembly, RVA/VA/offset conversion, hex search and byte comparisons.</p></div></div>
+          <div><span class="check">+</span><div><h3 data-i18n="r3t">Expanded hunting workflow</h3><p data-i18n="r3d">ATT&amp;CK candidate mapping, IOC JSON export and bounded directory batch triage.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section validation-section" id="validation">
+      <div class="container">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="vEyebrow">Validation &amp; methodology</p><h2 data-i18n="vTitle">Results you can inspect.</h2></div><p data-i18n="vDesc">NoctisTrace separates fingerprints, coverage and heuristic evidence. Validation details and limitations are documented in the repository.</p></div>
+        <div class="validation-grid">
+          <article><div class="metric">150<span>/157</span></div><h3 data-i18n="v1t">Automated tests passed</h3><p data-i18n="v1d">v1.2.0 local run: 150 passed, 7 skipped, zero failures. Optional engines and GUI display were unavailable.</p></article>
+          <article><div class="metric">11<span>/11</span></div><h3 data-i18n="v2t">Native IMPHASH expectations</h3><p data-i18n="v2d">Synthetic corpus outcomes met with optional engines unavailable; not a three-engine validation claim.</p></article>
+          <article><div class="metric">4<span> + 1</span></div><h3 data-i18n="v3t">Scoped CLR reference matches</h3><p data-i18n="v3d">Four synthetic and one real-world PEStudio 9.61 reference matches; 12 external synthetic observations remain pending.</p></article>
+        </div>
+        <div class="validation-links"><a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/TEST_RESULTS.md" data-i18n="vTests">Test results ↗</a><a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/docs/imphash.md" data-i18n="vHash">IMPHASH methodology ↗</a><a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/docs/clr-validation.md" data-i18n="vClr">CLR validation ↗</a></div>
+        <div class="scope-note"><strong data-i18n="scopeTitle">Analysis scope</strong><p data-i18n="scopeDesc">Static findings are investigation leads, not a maliciousness verdict or proof of execution. NoctisTrace does not execute, unpack, decrypt or emulate samples. Use an isolated lab for untrusted files. It is an independent project, not an official PEStudio port.</p></div>
+      </div>
+    </section>
+
+    <section class="section container" id="install">
+      <div class="section-heading"><div><p class="eyebrow" data-i18n="iEyebrow">Get started</p><h2 data-i18n="iTitle">Run NoctisTrace on Linux.</h2></div><p data-i18n="iDesc">Python 3.10+ is required. Tkinter is used for the graphical interface; the CLI works without it. Core analysis runs locally.</p></div>
+      <div class="install-grid">
+        <div class="install-steps">
+          <div class="step"><span class="step-n">1</span><div><h3 data-i18n="i1t">Install prerequisites</h3><p data-i18n="i1d">Choose your Linux distribution.</p><div class="distro-tabs" role="group" aria-label="Linux distribution"><button type="button" data-distro="fedora" aria-pressed="true">Fedora</button><button type="button" data-distro="debian" aria-pressed="false">Debian / Ubuntu</button><button type="button" data-distro="arch" aria-pressed="false">Arch / CachyOS</button></div><div class="command"><code id="distro-code">sudo dnf install python3 python3-tkinter</code><button class="copy" data-copy="distro-code" type="button" data-i18n="copy">Copy</button></div></div></div>
+          <div class="step"><span class="step-n">2</span><div><h3 data-i18n="i2t">Download and install</h3><p data-i18n="i2d">Get the repository or release archive, review the installer, then run it as your regular user (without sudo).</p><div class="command"><pre id="install-code">git clone https://github.com/Kr4k0w/NoctisTrace.git
+cd NoctisTrace
+chmod +x install.sh
+./install.sh
+noctistrace --version</pre><button class="copy" data-copy="install-code" type="button" data-i18n="copy">Copy</button></div></div></div>
+          <div class="step"><span class="step-n">3</span><div><h3 data-i18n="i3t">Analyze an authorized sample</h3><p data-i18n="i3d">Launch the GUI or generate a report in the CLI. No sample execution is needed.</p><div class="command"><pre id="run-code">noctistrace
+noctistrace --cli sample.exe
+noctistrace sample.exe --json analysis.json</pre><button class="copy" data-copy="run-code" type="button" data-i18n="copy">Copy</button></div></div></div>
+        </div>
+        <aside class="docs-card">
+          <img src="assets/noctistrace-128.png" width="88" height="88" alt="">
+          <h3 data-i18n="docsTitle">Documentation</h3><p data-i18n="docsDesc">Explore exact commands, supported layouts and interpretation limits.</p>
+          <a href="https://github.com/Kr4k0w/NoctisTrace#installation"><span data-i18n="docsInstall">Installation &amp; quick start</span><span>↗</span></a>
+          <a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/docs/advanced-analysis.md"><span data-i18n="docsAdvanced">Advanced PE analysis</span><span>↗</span></a>
+          <a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/docs/imphash.md"><span data-i18n="docsImphash">Native IMPHASH audit</span><span>↗</span></a>
+          <a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/docs/clr-validation.md"><span data-i18n="docsClr">CLR reference validation</span><span>↗</span></a>
+          <a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/SECURITY.md"><span data-i18n="docsSecurity">Security policy</span><span>↗</span></a>
+          <p class="small-note" data-i18n="docsNote">YARA, LIEF, fuzzy fingerprints and Capstone are optional. No pip installation is required for the core parser.</p>
+        </aside>
+      </div>
+    </section>
+    <section class="cta-section"><div class="container cta-inner"><div><h2 data-i18n="ctaTitle">Open source. Built for defenders.</h2><p data-i18n="ctaDesc">Explore the code, report issues or contribute improvements.</p></div><div class="hero-buttons"><a class="button primary" href="https://github.com/Kr4k0w/NoctisTrace"><span data-i18n="ctaGit">View on GitHub</span><span>↗</span></a><a class="button secondary" href="https://github.com/Kr4k0w/NoctisTrace/issues" data-i18n="ctaIssues">Report an issue ↗</a></div></div></section>
+  </main>
+  <footer class="container footer"><div><a class="brand" href="#top"><img src="assets/noctistrace-128.png" width="35" height="35" alt=""><span>Noctis<span class="brand-accent">Trace</span></span></a><p data-i18n="footerDesc">Linux-native static analysis · MIT License</p></div><div class="footer-links"><a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/LICENSE">MIT License</a><a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/CONTRIBUTING.md" data-i18n="footerContribute">Contributing</a><a href="https://github.com/Kr4k0w/NoctisTrace/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/Kr4k0w">Kr4k0w ↗</a></div></footer>
+  <div id="copy-status" class="sr-only" role="status" aria-live="polite"></div>
+</body>
+</html>
